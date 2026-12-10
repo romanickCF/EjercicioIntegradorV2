@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter;
  * </p>
  */
 @Data
+
 public class Empresa {
 
     /** Formato de fecha usado en la interfaz (dd/MM/yyyy). */
