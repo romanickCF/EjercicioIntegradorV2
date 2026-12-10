@@ -19,6 +19,8 @@
         <mapping class="org.example.ejerciciointegrador.models.Empresa"/>
         <mapping class="org.example.ejerciciointegrador.models.Entrevista"/>
         <mapping class="org.example.ejerciciointegrador.models.Oferta"/>
+        <mapping class="org.example.ejerciciointegrador.models.Nota"/>
+        <mapping class="org.example.ejerciciointegrador.models.Contacto"/>
 
     </session-factory>
 </hibernate-configuration>

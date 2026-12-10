@@ -1,87 +1,116 @@
 package org.example.ejerciciointegrador.models;
 
+import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Setter;
+import lombok.ToString;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Entidad que representa una candidatura (oferta de empleo) del usuario.
  * <p>
- * Se corresponde con la tabla {@code OFERTA} de la base de datos. Los métodos
- * de acceso (getters y setters) se generan automáticamente mediante la
- * anotación {@link lombok.Data} de Lombok.
- * </p>
- * <p>
- * La empresa se guarda en la tabla {@code EMPRESA} y se enlaza por clave
- * ajena ({@link #idEmpresa}). El campo {@link #empresaNombre} no es una
- * columna de {@code OFERTA}: se rellena con un {@code JOIN} para poder mostrar
- * el nombre de la empresa en la tabla sin hacer una consulta adicional.
+ * Se corresponde con la tabla {@code oferta}. Pertenece a una {@link Empresa}
+ * y tiene una lista de entrevistas y otra de notas; al borrarla se borran
+ * ambas.
  * </p>
  */
 @Data
+@Entity
+@Table(name = "oferta")
 public class Oferta {
 
-        /**
-         * Formato de fecha usado en el CSV y en la interfaz (dd/MM/yyyy).
-         */
+        /** Formato de fecha usado en el CSV y en la interfaz (dd/MM/yyyy). */
         public static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-        /**
-         * Estados permitidos para una candidatura.
-         */
+        /** Estados permitidos para una candidatura. */
         public static final List<String> ESTADOS = List.of("pendiente", "entrevista", "rechazado", "aceptado");
 
-        /**
-         * Identificador único de la oferta en la base de datos.
-         */
+        /** Identificador único de la oferta en la base de datos. */
+        @Id
+        @GeneratedValue(strategy = GenerationType.IDENTITY)
+        @Column(name = "id", nullable = false)
         private Long id;
 
-        /**
-         * Identificador de la empresa asociada (clave ajena a {@code EMPRESA}).
-         */
-        private Long idEmpresa;
+        /** Empresa a la que se envía la candidatura. */
+        @ManyToOne(fetch = FetchType.EAGER, optional = false)
+        @JoinColumn(name = "id_empresa", nullable = false)
+        @ToString.Exclude
+        @EqualsAndHashCode.Exclude
+        private Empresa empresa;
 
-        /**
-         * Nombre de la empresa asociada. Se obtiene mediante {@code JOIN}; no se persiste.
-         */
-        private String empresaNombre;
-
-        /**
-         * Título del puesto ofertado.
-         */
+        /** Título del puesto ofertado. */
+        @Column(name = "titulo", nullable = false, length = 150)
         private String titulo;
 
-        /**
-         * Descripción detallada de la oferta (opcional).
-         */
+        /** Descripción detallada de la oferta (opcional). */
+        @Column(name = "descripcion", columnDefinition = "TEXT")
         private String descripcion;
 
-        /**
-         * Estado de la candidatura: pendiente, entrevista, rechazado o aceptado.
-         */
+        /** Estado de la candidatura: pendiente, entrevista, rechazado o aceptado. */
+        @Column(name = "estado", nullable = false, length = 20)
         private String estado;
 
-        /**
-         * Fecha en la que se envió la candidatura.
-         */
+        /** Fecha en la que se envió la candidatura. */
+        @Column(name = "fechaPostulacion", nullable = false)
         private LocalDate fechaPostulacion;
 
-        /**
-         * Enlace a la oferta original (opcional).
-         */
+        /** Enlace a la oferta original (opcional). */
+        @Column(name = "enlace", length = 300)
         private String enlace;
 
-        /**
-         * Salario ofrecido (opcional, {@code null} si no se conoce).
-         */
+        /** Salario ofrecido (opcional, {@code null} si no se conoce). */
+        @Column(name = "salario")
         private Double salario;
 
+        /** Entrevistas de esta candidatura. */
+        @OneToMany(mappedBy = "oferta", cascade = CascadeType.ALL, orphanRemoval = true)
+        @Setter(AccessLevel.NONE)
+        @ToString.Exclude
+        @EqualsAndHashCode.Exclude
+        private List<Entrevista> entrevistas = new ArrayList<>();
+
+        /** Notas del candidato sobre esta candidatura (sustituye al antiguo campo de texto). */
+        @OneToMany(mappedBy = "oferta", cascade = CascadeType.ALL, orphanRemoval = true)
+        @Setter(AccessLevel.NONE)
+        @ToString.Exclude
+        @EqualsAndHashCode.Exclude
+        private List<Nota> notas = new ArrayList<>();
+
         /**
-         * Notas libres del candidato (opcional).
+         * Añade una entrevista y mantiene sincronizados los dos lados de la relación.
+         *
+         * @param entrevista entrevista a añadir
          */
-        private String notas;
+        public void addEntrevista(Entrevista entrevista) {
+                entrevista.setOferta(this);
+                entrevistas.add(entrevista);
+        }
+
+        /**
+         * Añade una nota y mantiene sincronizados los dos lados de la relación.
+         *
+         * @param nota nota a añadir
+         */
+        public void addNota(Nota nota) {
+                nota.setOferta(this);
+                notas.add(nota);
+        }
+
+        /**
+         * Devuelve el nombre de la empresa asociada, para mostrarlo en tablas.
+         *
+         * @return el nombre de la empresa, o {@code null} si no hay empresa
+         */
+        public String getEmpresaNombre() {
+                return empresa == null ? null : empresa.getNombre();
+        }
 
         /**
          * Comprueba si un texto corresponde a un estado permitido.
@@ -98,10 +127,11 @@ public class Oferta {
          * <p>
          * Formato esperado:
          * {@code id;titulo;empresa;estado;fechaPostulacion;enlace;notas}.
-         * El identificador del CSV se ignora (lo asigna la base de datos) y el
-         * salario queda a {@code null} porque el CSV no lo incluye. La oferta
-         * devuelta solo tiene {@link #empresaNombre}; el servicio de importación
-         * debe resolver o crear la empresa para asignar {@link #idEmpresa}.
+         * El identificador del CSV se ignora y el salario queda a {@code null}.
+         * La empresa devuelta es una instancia provisional que solo tiene el
+         * nombre: el servicio de importación debe buscar o crear la empresa real y
+         * sustituirla. Si la columna de notas no está vacía, se crea una
+         * {@link Nota} con esa fecha de postulación.
          * </p>
          *
          * @param linea línea del CSV (sin la cabecera)
@@ -118,10 +148,10 @@ public class Oferta {
                 }
 
                 String titulo = c[1].trim();
-                String empresa = c[2].trim();
+                String nombreEmpresa = c[2].trim();
                 String estado = c[3].trim().toLowerCase();
 
-                if (titulo.isEmpty() || empresa.isEmpty()) {
+                if (titulo.isEmpty() || nombreEmpresa.isEmpty()) {
                         throw new IllegalArgumentException("Título y empresa son obligatorios: " + linea);
                 }
                 if (!esEstadoValido(estado)) {
@@ -135,19 +165,28 @@ public class Oferta {
                         throw new IllegalArgumentException("Fecha no válida '" + c[4] + "' (usa dd/MM/yyyy) en: " + linea);
                 }
 
+                Empresa empresa = new Empresa();
+                empresa.setNombre(nombreEmpresa);
+
                 Oferta oferta = new Oferta();
                 oferta.setTitulo(titulo);
-                oferta.setEmpresaNombre(empresa);
+                oferta.setEmpresa(empresa);
                 oferta.setEstado(estado);
                 oferta.setFechaPostulacion(fecha);
                 oferta.setEnlace(c[5].trim());
-                oferta.setNotas(c[6].trim());
+
+                String textoNota = c[6].trim();
+                if (!textoNota.isEmpty()) {
+                        Nota nota = new Nota();
+                        nota.setTexto(textoNota);
+                        nota.setFechaCreacion(fecha.atStartOfDay());
+                        oferta.addNota(nota);
+                }
                 return oferta;
         }
 
         /**
-         * Devuelve la fecha de postulación con formato dd/MM/yyyy, lista para
-         * mostrarse en la tabla o en el detalle.
+         * Devuelve la fecha de postulación con formato dd/MM/yyyy.
          *
          * @return la fecha formateada, o cadena vacía si no hay fecha
          */
