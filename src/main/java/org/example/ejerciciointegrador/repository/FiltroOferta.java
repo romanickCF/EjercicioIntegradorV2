@@ -1,4 +1,4 @@
-package org.example.ejerciciointegrador.data;
+package org.example.ejerciciointegrador.repository;
 
 import java.time.LocalDate;
 

@@ -1,5 +1,6 @@
 package org.example.ejerciciointegrador.data;
 
+import org.example.ejerciciointegrador.repository.FiltroOferta;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;

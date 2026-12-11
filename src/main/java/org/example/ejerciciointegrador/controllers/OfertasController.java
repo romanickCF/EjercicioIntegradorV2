@@ -13,7 +13,7 @@ import org.example.ejerciciointegrador.common.Alertas;
 import org.example.ejerciciointegrador.common.AppContext;
 import org.example.ejerciciointegrador.common.SceneNavigator;
 import org.example.ejerciciointegrador.data.EmpresaJdbcDAO;
-import org.example.ejerciciointegrador.data.FiltroOferta;
+import org.example.ejerciciointegrador.repository.FiltroOferta;
 import org.example.ejerciciointegrador.data.OfertaJdbcDAO;
 import org.example.ejerciciointegrador.models.Empresa;
 import org.example.ejerciciointegrador.models.Oferta;
