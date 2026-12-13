@@ -17,14 +17,23 @@ class OfertaTest {
         Oferta oferta = Oferta.desdeLineaCsv(LINEA_VALIDA);
 
         assertNull(oferta.getId(), "El id del CSV se ignora");
-        assertNull(oferta.getIdEmpresa(), "La empresa se resuelve después en el servicio");
+        assertNull(oferta.getEmpresa().getId(), "La empresa se resuelve después en el servicio");
         assertEquals("Indra", oferta.getEmpresaNombre());
         assertEquals("Desarrollador Java Junior", oferta.getTitulo());
         assertEquals("pendiente", oferta.getEstado());
         assertEquals(LocalDate.of(2026, 10, 26), oferta.getFechaPostulacion());
         assertEquals("https://empleo.example.com/indra/1001", oferta.getEnlace());
-        assertEquals("Enviado por el portal", oferta.getNotas());
+        assertEquals(1, oferta.getNotas().size());
+        assertEquals("Enviado por el portal", oferta.getNotas().get(0).getTexto());
+        assertSame(oferta, oferta.getNotas().get(0).getOferta(), "addNota sincroniza los dos lados");
         assertNull(oferta.getSalario(), "El CSV no incluye salario");
+    }
+
+    @Test
+    void desdeLineaCsvSinTextoDeNotaNoCreaNota() {
+        Oferta oferta = Oferta.desdeLineaCsv("1;Titulo;Indra;pendiente;26/10/2026;;");
+
+        assertTrue(oferta.getNotas().isEmpty());
     }
 
     @Test

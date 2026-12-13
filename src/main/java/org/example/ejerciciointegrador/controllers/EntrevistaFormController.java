@@ -9,9 +9,9 @@ import lombok.RequiredArgsConstructor;
 import org.example.ejerciciointegrador.common.Alertas;
 import org.example.ejerciciointegrador.common.AppContext;
 import org.example.ejerciciointegrador.common.SceneNavigator;
-import org.example.ejerciciointegrador.data.EntrevistaJdbcDAO;
 import org.example.ejerciciointegrador.models.Entrevista;
 import org.example.ejerciciointegrador.models.Oferta;
+import org.example.ejerciciointegrador.service.EntrevistaService;
 
 import java.net.URL;
 import java.time.LocalDate;
@@ -62,8 +62,8 @@ public class EntrevistaFormController implements Initializable {
     @FXML
     private TextArea txtNotas;
 
-    /** DAO de entrevistas. */
-    private final EntrevistaJdbcDAO entrevistaDAO;
+    /** Servicio de entrevistas. */
+    private final EntrevistaService entrevistaService;
 
     /** Oferta a la que pertenece la entrevista. */
     private Oferta oferta;
@@ -132,19 +132,22 @@ public class EntrevistaFormController implements Initializable {
             return;
         }
 
-        Entrevista datos = (entrevista == null) ? new Entrevista() : entrevista;
-        datos.setIdOferta(oferta.getId());
+        // Copia con los datos del formulario; si se edita, lleva el id de la entrevista original
+        Entrevista datos = new Entrevista();
+        if (entrevista != null) {
+            datos.setId(entrevista.getId());
+        }
+        datos.setOferta(oferta);
         datos.setFecha(dpFecha.getValue().atTime(hora));
         datos.setTipo(cmbTipo.getValue());
         datos.setResultado(cmbResultado.getValue());
         datos.setNotas(txtNotas.getText());
 
         try {
-            if (entrevista == null) {
-                entrevistaDAO.save(datos);
-            } else {
-                entrevistaDAO.update(datos);
-            }
+            entrevistaService.guardar(datos);
+        } catch (IllegalArgumentException e) {
+            Alertas.error(e.getMessage());
+            return;
         } catch (RuntimeException e) {
             Alertas.error("No se pudo guardar la entrevista: " + e.getMessage());
             return;
