@@ -70,14 +70,14 @@ public class Oferta {
         private Double salario;
 
         /** Entrevistas de esta candidatura. */
-        @OneToMany(mappedBy = "oferta", cascade = CascadeType.ALL, orphanRemoval = true)
+        @OneToMany(mappedBy = "oferta", cascade = CascadeType.ALL)
         @Setter(AccessLevel.NONE)
         @ToString.Exclude
         @EqualsAndHashCode.Exclude
         private List<Entrevista> entrevistas = new ArrayList<>();
 
         /** Notas del candidato sobre esta candidatura (sustituye al antiguo campo de texto). */
-        @OneToMany(mappedBy = "oferta", cascade = CascadeType.ALL, orphanRemoval = true)
+        @OneToMany(mappedBy = "oferta", cascade = CascadeType.ALL)
         @Setter(AccessLevel.NONE)
         @ToString.Exclude
         @EqualsAndHashCode.Exclude
