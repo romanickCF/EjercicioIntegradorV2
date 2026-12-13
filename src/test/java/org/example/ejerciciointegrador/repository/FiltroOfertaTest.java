@@ -1,6 +1,5 @@
-package org.example.ejerciciointegrador.data;
+package org.example.ejerciciointegrador.repository;
 
-import org.example.ejerciciointegrador.repository.FiltroOferta;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

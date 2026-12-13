@@ -15,7 +15,7 @@ class CsvImportServiceTest {
 
     private static final String CABECERA = "id;titulo;empresa;estado;fechaPostulacion;enlace;notas";
 
-    /** La validación ocurre antes de usar el DataSource, así que null es suficiente aquí. */
+    /** La validación ocurre antes de usar la base de datos, así que null es suficiente aquí. */
     private final CsvImportService servicio = new CsvImportService(null, null, null);
 
     @TempDir
