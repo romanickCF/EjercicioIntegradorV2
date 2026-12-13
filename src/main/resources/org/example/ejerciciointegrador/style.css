@@ -296,6 +296,14 @@
 }
 
 /* TitledPane */
+/* Página con desplazamiento (detalle de oferta): sin fondo propio, se ve el de la aplicación */
+.pagina-scroll,
+.pagina-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+}
+
 .titled-pane > .title {
     -fx-background-color: #FAF9F5;
     -fx-border-color: #E7E5DD;
