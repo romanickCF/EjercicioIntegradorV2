@@ -34,16 +34,6 @@ public class ContactoService {
     }
 
     /**
-     * Lista los contactos de una empresa.
-     *
-     * @param idEmpresa identificador de la empresa
-     * @return contactos de esa empresa
-     */
-    public List<Contacto> listarPorEmpresa(Long idEmpresa) {
-        return Transaccion.ejecutar(sf, () -> contactoRepository.findByEmpresa(idEmpresa));
-    }
-
-    /**
      * Crea o actualiza un contacto. Su empresa debe existir ya en la BD.
      *
      * @param contacto datos del contacto

@@ -24,15 +24,6 @@ public class OfertaService {
     private final EmpresaRepository empresaRepository;
 
     /**
-     * Lista todas las ofertas, las más recientes primero.
-     *
-     * @return lista de ofertas con su empresa cargada
-     */
-    public List<Oferta> listar() {
-        return Transaccion.ejecutar(sf, ofertaRepository::findAll);
-    }
-
-    /**
      * Busca ofertas combinando los criterios del filtro.
      *
      * @param filtro criterios; si es {@code null} se devuelven todas

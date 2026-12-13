@@ -60,18 +60,4 @@ public class ContactoRepository implements Repository<Contacto, Long> {
     public void delete(Contacto entity) {
         sessionFactory.getCurrentSession().remove(entity);
     }
-
-    /**
-     * Recupera los contactos de una empresa, ordenados por nombre.
-     *
-     * @param idEmpresa identificador de la empresa
-     * @return contactos de esa empresa
-     */
-    public List<Contacto> findByEmpresa(Long idEmpresa) {
-        return sessionFactory.getCurrentSession()
-                .createQuery("FROM Contacto c WHERE c.empresa.id = :idEmpresa ORDER BY lower(c.nombre)",
-                        Contacto.class)
-                .setParameter("idEmpresa", idEmpresa)
-                .getResultList();
-    }
 }

@@ -8,7 +8,6 @@ import org.example.ejerciciointegrador.repository.OfertaRepository;
 import org.hibernate.SessionFactory;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Objects;
 
 /**
@@ -20,16 +19,6 @@ public class NotaService {
     private final SessionFactory sf;
     private final NotaRepository notaRepository;
     private final OfertaRepository ofertaRepository;
-
-    /**
-     * Lista las notas de una oferta, la más reciente primero.
-     *
-     * @param idOferta identificador de la oferta
-     * @return notas de esa oferta
-     */
-    public List<Nota> listarPorOferta(Long idOferta) {
-        return Transaccion.ejecutar(sf, () -> notaRepository.findByOferta(idOferta));
-    }
 
     /**
      * Crea una nota para una oferta con la fecha y hora actuales.

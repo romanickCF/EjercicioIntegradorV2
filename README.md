@@ -1,6 +1,6 @@
-# EjercicioIntegradorT1 v2.0 — Trackly (JDBC + JavaFX)
+# EjercicioIntegradorT1 v3.0 — Trackly (Hibernate + JavaFX)
 
-Aplicación de escritorio para llevar el seguimiento de **candidaturas de empleo**: ofertas, empresas y entrevistas. Es la **versión 2.0** del proyecto: la v1 era una aplicación de consola que guardaba los datos en un fichero CSV; la v2 migra la persistencia a **JDBC con MySQL** y sustituye la consola por una **interfaz gráfica JavaFX** diseñada con Scene Builder.
+Aplicación de escritorio para llevar el seguimiento de **candidaturas de empleo**: ofertas, empresas, entrevistas, notas y contactos. Es la **versión 3.0** del proyecto: la v1 era una aplicación de consola con un fichero CSV, la v2 pasó a **JDBC con MySQL** y una interfaz **JavaFX**, y la v3 sustituye todo el JDBC por **Hibernate (JPA)** y amplía la interfaz con notas, contactos, estadísticas y un menú lateral de navegación.
 
 - **Repositorio:** https://github.com/romanickCF/EjercicioIntegradorV2
 
@@ -8,8 +8,8 @@ Aplicación de escritorio para llevar el seguimiento de **candidaturas de empleo
 
 | Miembro | Rol | Responsabilidades |
 |---|---|---|
-| **Romanick Raga** | Acceso a datos y lógica de la aplicación | Esquema de base de datos (`schema.sql`), configuración de la conexión, modelos, capa DAO con JDBC, servicio de importación del CSV, transacciones, controladores JavaFX, navegación entre pantallas y este README |
-| **Diego Miguel Benitez** | Interfaces | Creación y diseño de las vistas FXML con Scene Builder, hoja de estilos (`style.css`) y diseño visual «Trackly» (barra lateral, cabecera, botones y tablas) |
+| **Romanick Raga** | Acceso a datos y lógica de la aplicación | Esquema de base de datos (`schema.sql`), configuración de Hibernate, entidades JPA y sus relaciones, repositorios, servicios y transacciones, consultas HQL de estadísticas, servicio de importación del CSV, controladores JavaFX, navegación entre pantallas y este README |
+| **Diego Miguel Benitez** | Interfaces | Creación y diseño de las vistas FXML con Scene Builder, hoja de estilos (`style.css`), menú lateral, diseño visual «Trackly» según el manual de estilo y accesibilidad de las vistas |
 
 > **Reparto práctico:** Diego crea y maqueta las vistas FXML y la hoja de estilos; Romanick implementa la lógica de eventos de los controladores que enlazan esas vistas con la capa de datos.
 
@@ -17,14 +17,13 @@ Aplicación de escritorio para llevar el seguimiento de **candidaturas de empleo
 
 | Tecnología | Uso |
 |---|---|
-| Java (JDK 27, según `pom.xml`) | Lenguaje, con módulos (`module-info.java`) |
+| Java (JDK 27, según `pom.xml`) | Lenguaje (sin `module-info`, para que Hibernate y JavaFX convivan en el *classpath*) |
+| Hibernate ORM 7.4 + Jakarta Persistence 3.2 | Mapeo objeto-relacional y consultas HQL |
 | JavaFX 21.0.6 + FXML + Scene Builder | Interfaz gráfica |
-| MySQL 8 + JDBC (`mysql-connector-j`) | Persistencia |
-| Lombok | `@Data` en los modelos y `@RequiredArgsConstructor` en controladores y servicio |
+| MySQL 8 (`mysql-connector-j`) | Base de datos |
+| Lombok | `@Data` en las entidades y `@RequiredArgsConstructor` en controladores y servicios |
 | Maven (con *wrapper*) | Construcción y ejecución |
-| JUnit 5 | Pruebas unitarias del modelo, los filtros y la importación del CSV |
-
-> La persistencia se hace con **JDBC puro** (`PreparedStatement`, `try-with-resources`). No se usa ningún framework de mapeo: la dependencia de Hibernate se eliminó del `pom.xml`.
+| JUnit 5 | Pruebas unitarias del modelo, los filtros y las validaciones de los servicios |
 
 > **Compatibilidad:** el `pom.xml` fija `source`/`target` 27. Si compilas con otro JDK, ajusta esos valores (JDK 21 o 25 LTS son compatibles con JavaFX 21.0.6).
 
@@ -32,165 +31,188 @@ Aplicación de escritorio para llevar el seguimiento de **candidaturas de empleo
 
 ## Arquitectura
 
-La aplicación sigue una arquitectura **por capas**, tomando como referencia el proyecto de ejemplo del profesor (`InventarioAppG1`). Cada capa solo conoce a la de debajo y las dependencias se **inyectan por constructor**.
+La aplicación sigue una arquitectura **por capas**, con el patrón *Repository* del proyecto de ejemplo del profesor (`HelloHibernateG1`). Cada capa solo conoce a la de debajo y las dependencias se **inyectan por constructor**.
 
 ```mermaid
 flowchart TD
-    V["Vistas FXML + style.css<br/>(Scene Builder)"] -->|"eventos @FXML"| C["Controladores JavaFX"]
-    C --> S["Servicio<br/>CsvImportService"]
-    C --> D["DAO JDBC<br/>Empresa / Oferta / Entrevista"]
-    S --> D
-    D --> F["DataSource<br/>(DataSourceFactory)"]
-    F --> DB[("MySQL<br/>empresa · oferta · entrevista")]
-    C -.->|"navega con"| N["SceneNavigator + AppContext"]
+    V["Vistas FXML + style.css<br/>(Scene Builder)"] -->|"eventos @FXML"| C["Controladores JavaFX<br/>(ObservableList + bindings)"]
+    C --> S["Servicios<br/>(validan y abren la transacción)"]
+    S --> R["Repositorios<br/>(Hibernate: getCurrentSession)"]
+    R --> H["SessionFactory<br/>(hibernate.cfg.xml)"]
+    H --> DB[("MySQL<br/>empresa · oferta · entrevista · nota · contacto")]
+    C -.->|"navega con"| N["SceneNavigator + AppContext<br/>+ SidebarController"]
 ```
+
+**Reparto de responsabilidades**
+
+- **Repositorios:** solo consultan o guardan con la sesión actual (`getCurrentSession()`); **nunca** abren ni cierran transacciones.
+- **Servicios:** cada método público es **una transacción** (`begin` / `commit` / `rollback`, centralizado en la clase `Transaccion`), validan los datos y lanzan `IllegalArgumentException` con un mensaje para el usuario.
+- **Controladores:** no contienen consultas; solo llaman a los servicios y actualizan la pantalla.
 
 ### Estructura del proyecto
 
 ```
 src/main
 ├── java/org/example/ejerciciointegrador
-│   ├── Launcher.java            main(): lanza la aplicación JavaFX
-│   ├── App.java                 start(): inicializa la BD, crea DAO/servicio y abre la 1ª pantalla
-│   ├── models/                  Empresa, Oferta, Entrevista (POJOs con Lombok @Data)
-│   ├── data/                    ← ACCESO A DATOS
-│   │   ├── DAO<T>               interfaz genérica: findById, findAll, save, update, deleteById
-│   │   ├── EmpresaJdbcDAO       implementación JDBC de empresas
-│   │   ├── OfertaJdbcDAO        implementación JDBC de ofertas (JOIN con empresa y filtros)
-│   │   ├── EntrevistaJdbcDAO    implementación JDBC de entrevistas
-│   │   ├── FiltroOferta         criterios de búsqueda combinables (record)
-│   │   ├── DataSourceFactory    singleton del DataSource; lee config.properties / variables de entorno
-│   │   └── DataBaseInitializer  ejecuta schema.sql al arrancar
-│   ├── service/
-│   │   └── CsvImportService     importa el CSV inicial a la BD en una transacción
+│   ├── Launcher.java              main(): lanza la aplicación JavaFX
+│   ├── App.java                   start(): crea repositorios y servicios y abre la 1ª pantalla
+│   ├── SessionFactoryProvider     singleton del SessionFactory (lee hibernate.cfg.xml)
+│   ├── models/                    entidades JPA: Empresa, Oferta, Entrevista, Nota, Contacto
+│   │   └── estadisticas/          records con los resultados de las estadísticas
+│   ├── repository/                ← ACCESO A DATOS
+│   │   ├── Repository<T,ID>       interfaz genérica: findById, findAll, save, delete
+│   │   ├── Empresa/Oferta/Entrevista/Nota/ContactoRepository
+│   │   ├── EstadisticasRepository consultas HQL agregadas
+│   │   └── FiltroOferta           criterios de búsqueda combinables (record)
+│   ├── service/                   ← LÓGICA Y TRANSACCIONES
+│   │   ├── Transaccion            ejecuta un bloque en una transacción (commit / rollback)
+│   │   ├── Validaciones           utilidades de validación de texto
+│   │   ├── Empresa/Oferta/Entrevista/Nota/ContactoService
+│   │   ├── EstadisticasService    calcula el panel de estadísticas
+│   │   └── CsvImportService       importa el CSV a la BD en una transacción
 │   ├── common/
-│   │   ├── SceneNavigator       carga FXML con FXMLLoader e inyecta los controladores
-│   │   ├── AppContext           singleton para pasar datos entre pantallas
-│   │   └── Alertas              diálogos de información, error y confirmación
-│   └── controllers/             ← INTERFACES (lógica de eventos)
+│   │   ├── SceneNavigator         carga FXML, inyecta los controladores y recuerda la vista actual
+│   │   ├── AppContext             singleton para pasar datos entre pantallas
+│   │   └── Alertas                diálogos de información, error y confirmación
+│   └── controllers/               ← INTERFACES (lógica de eventos)
+│       ├── SidebarController      menú lateral compartido por todas las pantallas
 │       ├── OfertasController, OfertaDetailController, OfertaFormController
 │       ├── EmpresasController, EmpresaFormController
-│       └── EntrevistaFormController
+│       ├── EntrevistaFormController
+│       ├── ContactosController, ContactoFormController
+│       └── EstadisticasController
 └── resources
-    ├── schema.sql               creación del esquema (versionado)
-    ├── config.properties.example plantilla de conexión (sin credenciales reales)
-    ├── config.properties        configuración local (ignorada por Git)
+    ├── hibernate.cfg.xml          conexión, dialecto, hbm2ddl=validate y entidades mapeadas
+    ├── schema.sql                 creación del esquema (se ejecuta a mano en MySQL)
     └── org/example/ejerciciointegrador
-        ├── style.css            hoja de estilos «Trackly»
-        └── views/*.fxml         ← vistas diseñadas con Scene Builder
+        ├── style.css              hoja de estilos «Trackly»
+        ├── *.png                  iconos de la interfaz
+        └── views/*.fxml           ← vistas diseñadas con Scene Builder
 
 src/test
-└── java/...                     pruebas JUnit 5 (modelo, filtros e importación CSV)
+└── java/...                       pruebas JUnit 5 (modelo, filtros, validaciones y CSV)
 
-ejemplo-candidaturas.csv         CSV de prueba para el botón «Importar CSV»
+docs/                              manual de estilo y prototipo de Figma
+ejemplo-candidaturas.csv           CSV de prueba para el botón «Importar CSV»
 ```
 
-### Capa de acceso a datos (`data/`, `service/`)
+### Capa de acceso a datos (`repository/`, `service/`)
 
-Responde al bloque **Acceso a Datos** del enunciado (criterios RA2):
+Responde al bloque **Acceso a Datos** del enunciado:
 
-- **Esquema en MySQL** con las tres tablas y sus relaciones (`schema.sql`).
-- **Patrón DAO.** La interfaz genérica `DAO<T>` define el CRUD y cada entidad tiene su implementación JDBC. Todas las consultas usan `PreparedStatement` y `try-with-resources`, y los `SQLException` se envuelven en `RuntimeException`.
-- **Consultas con `JOIN`.** `OfertaJdbcDAO` une `oferta` con `empresa` en todas las lecturas para obtener el nombre de la empresa sin consultas adicionales.
-- **Filtros ampliados y combinables.** `OfertaJdbcDAO.buscar(FiltroOferta)` construye el `WHERE` de forma dinámica con cualquier combinación de: texto (título o notas), empresa, estado, salario mínimo y máximo, y rango de fechas. Los criterios vacíos se ignoran.
-- **Cambio de estado.** `actualizarEstado(id, estado)` modifica solo la columna `estado`.
-- **Transacciones** (`setAutoCommit(false)` + `commit` / `rollback`) en las operaciones que afectan a varias tablas:
-  - Importar el CSV: inserta empresas y ofertas, o no inserta nada si falla.
-  - Borrar una empresa: elimina sus entrevistas, sus ofertas y la empresa.
-  - Borrar una oferta: elimina sus entrevistas y la oferta.
-- **Importación del CSV.** `CsvImportService` valida la cabecera y todas las líneas **antes** de tocar la base de datos, crea las empresas que no existan y omite las candidaturas ya existentes (mismo título, empresa y fecha), de modo que importar dos veces no duplica datos.
-- **Configuración externalizada.** `DataSourceFactory` lee `config.properties`; las variables de entorno `DB_URL`, `DB_USER` y `DB_PASSWORD`, si existen, tienen prioridad.
+- **Hibernate configurado con `hibernate.cfg.xml`** (MySQL, dialecto, `current_session_context_class=thread`) y un `SessionFactoryProvider` singleton. `hibernate.hbm2ddl.auto=validate`: Hibernate **comprueba** que las tablas coinciden con las entidades, pero no las crea ni las modifica.
+- **Todas las entidades mapeadas con anotaciones JPA** (`@Entity`, `@Table`, `@Id`, `@Column`...). Los tipos son *wrapper* (`Long`, `Double`...) y el salario es `BigDecimal` (`DECIMAL(10,2)`).
+- **Relaciones:**
+  - `Empresa` 1—N `Oferta` y `Empresa` 1—N `Contacto`.
+  - `Oferta` 1—N `Entrevista` y `Oferta` 1—N `Nota`.
+  - Lado hijo `@ManyToOne`; lado padre `@OneToMany(mappedBy=..., cascade = ALL)`. Los métodos `addOferta`, `addNota`... mantienen sincronizados los dos lados. No se usa `orphanRemoval`, porque una oferta o un contacto pueden cambiar de empresa.
+- **Patrón Repository.** `Repository<T, ID>` define `findById` (devuelve `Optional`), `findAll`, `save` (persiste si es nuevo y fusiona si existe) y `delete`.
+- **Consultas HQL con parámetros con nombre** y `JOIN FETCH` para evitar el problema N+1. La búsqueda por texto usa una subconsulta `EXISTS` sobre las notas.
+- **Edición sin perder datos.** `guardar` carga la entidad gestionada y le copia los campos del formulario, en lugar de hacer `merge` del objeto del formulario (que traería colecciones vacías).
+- **Estadísticas con HQL** (`EstadisticasRepository`): ofertas por empresa (`LEFT JOIN` + `GROUP BY`, incluye las empresas con 0 ofertas), reparto por estado y ofertas por mes (`year()` / `month()`). `EstadisticasService` calcula los porcentajes y la **tasa de éxito** (aceptadas ÷ totales) en una sola transacción.
+- **Importación del CSV.** `CsvImportService` valida la cabecera y todas las líneas **antes** de tocar la base de datos; después, en una transacción, crea las empresas que no existan y omite las candidaturas ya existentes (mismo título, empresa y fecha), de modo que importar dos veces no duplica datos.
+- **Transacciones en varias tablas:** importar el CSV, borrar una empresa (con sus ofertas, contactos, notas y entrevistas) y borrar una oferta (con sus notas y entrevistas), todo con *commit* o *rollback*.
 
 #### Modelo de datos
 
 ```mermaid
 erDiagram
     EMPRESA ||--o{ OFERTA : "tiene"
+    EMPRESA ||--o{ CONTACTO : "tiene"
     OFERTA  ||--o{ ENTREVISTA : "tiene"
+    OFERTA  ||--o{ NOTA : "tiene"
     EMPRESA {
-        int id PK
+        bigint id PK
         string nombre
         string sector
         string web
         date fechaRegistro
     }
     OFERTA {
-        int id PK
-        int id_empresa FK
+        bigint id PK
+        bigint id_empresa FK
         string titulo
         text descripcion
         string estado
         date fechaPostulacion
         string enlace
         decimal salario
-        text notas
     }
     ENTREVISTA {
-        int id PK
-        int id_oferta FK
+        bigint id PK
+        bigint id_oferta FK
         datetime fecha
         string tipo
         text notas
         string resultado
     }
+    NOTA {
+        bigint id PK
+        bigint id_oferta FK
+        text texto
+        datetime fechaCreacion
+    }
+    CONTACTO {
+        bigint id PK
+        bigint id_empresa FK
+        string nombre
+        string cargo
+        string email
+        string telefono
+    }
 ```
 
-El campo `estado` solo admite `pendiente`, `entrevista`, `rechazado` o `aceptado` (restricción `CHECK`).
+El campo `estado` solo admite `pendiente`, `entrevista`, `rechazado` o `aceptado` (restricción `CHECK`). Las notas ya no son un texto de la oferta, sino una entidad propia con fecha.
 
 ### Capa de interfaz (`controllers/`, `views/`)
 
-Responde al bloque **Desarrollo de Interfaces** del enunciado (criterios RA1 y RA3):
+Responde al bloque **Desarrollo de Interfaces** del enunciado:
 
-- **Todas las pantallas se maquetan con Scene Builder** (archivos `.fxml`), con estilos en `style.css`.
-- **Los controladores gestionan los eventos** (`@FXML` + `onAction`) y se comunican con la capa de datos a través de los DAO y el servicio que reciben en el constructor; no contienen SQL.
-- **Navegación fluida.** `SceneNavigator.navigateTo(fxml, titulo)` carga cada vista con `FXMLLoader`, crea el controlador con una *controller factory* que le inyecta sus dependencias y conserva el tamaño de la ventana entre pantallas.
-- **Paso de datos entre pantallas.** `AppContext` (singleton) guarda el elemento seleccionado (`oferta`, `empresa`, `entrevista`) y la pantalla de `origen` a la que volver. Si hay un elemento en el contexto el formulario edita; si no, crea.
-- **Validación de campos** en los formularios (campos obligatorios, salario numérico y no negativo, enlaces que empiecen por `http`, hora `HH:mm`, nombre de empresa no repetido, etc.), con mensajes mediante `Alertas`.
-- **Empresa al crear una candidatura.** En el formulario de ofertas la empresa se escribe como texto: si ya existe se reutiliza y, si no, se crea automáticamente. En los filtros del listado, el campo de empresa es un desplegable editable: se puede elegir de la lista o escribir.
+- **Todas las pantallas se maquetan con Scene Builder** (archivos `.fxml`), con estilos en `style.css` siguiendo el manual de estilo de `docs/`.
+- **Los controladores usan `ObservableList` y *bindings***: cada tabla tiene una lista observable fija que se recarga con `setAll`; los contadores y el título de los paneles se ligan con `Bindings.size(...)`, y los botones de editar y borrar se activan solo cuando hay una fila seleccionada.
+- **Navegación con menú lateral.** `sidebar-view.fxml` se incluye con `<fx:include>` en las pantallas principales. `SidebarController` resalta la sección actual (también en las pantallas de detalle y formulario) y la anuncia a los lectores de pantalla. `SceneNavigator.navigateTo(fxml, titulo)` carga cada vista con `FXMLLoader` y crea el controlador con una *controller factory* que le inyecta sus servicios.
+- **Paso de datos entre pantallas.** `AppContext` (singleton) guarda el elemento seleccionado (`oferta`, `empresa`, `entrevista`, `contacto`). Si hay un elemento en el contexto el formulario edita; si no, crea.
+- **Validación de campos** en los formularios y en los servicios (campos obligatorios, salario no negativo, enlaces que empiecen por `http`, hora `HH:mm`, formato del email, nombre de empresa no repetido...), con mensajes mediante `Alertas`.
+- **Empresa al crear una candidatura.** En el formulario de ofertas la empresa se escribe como texto: si ya existe se reutiliza y, si no, se crea automáticamente. En los filtros del listado, el campo de empresa es un desplegable editable.
+- **Accesibilidad.** Los iconos y los gráficos llevan `accessibleText`, la sección actual del menú se anuncia como tal, los formularios de ofertas, empresas y contactos tienen botón por defecto (Intro) y el CSS define un estado de foco visible.
 
 #### Pantallas
 
 | Vista FXML | Controlador | Qué hace |
 |---|---|---|
-| `ofertas-view` | `OfertasController` | Listado de candidaturas en `TableView`, filtros, cambio de estado en la tabla, importar CSV y acceso a las demás pantallas |
-| `oferta-detail-view` | `OfertaDetailController` | Información completa de la oferta, datos de la empresa y panel expandible con las entrevistas |
+| `sidebar-view` | `SidebarController` | Menú lateral: Candidaturas, Empresas, Contactos y Estadísticas |
+| `ofertas-view` | `OfertasController` | Listado de candidaturas en `TableView`, filtros, cambio de estado en la tabla e importar CSV |
+| `oferta-detail-view` | `OfertaDetailController` | Información completa de la oferta, datos de la empresa y paneles expandibles de **entrevistas** y **notas** (alta, edición y borrado) |
 | `oferta-form-view` | `OfertaFormController` | Alta y edición de ofertas |
 | `empresas-view` | `EmpresasController` | Listado y gestión de empresas |
 | `empresa-form-view` | `EmpresaFormController` | Alta y edición de empresas |
+| `contactos-view` | `ContactosController` | Listado de contactos de todas las empresas |
+| `contactos-form-view` | `ContactoFormController` | Alta y edición de contactos, con selector de empresa |
 | `entrevista-form-view` | `EntrevistaFormController` | Alta y edición de entrevistas |
+| `estadisticas-view` | `EstadisticasController` | Total de ofertas, tasa de éxito, gráficos de barras (por empresa y por mes) y tabla por estado |
 
 ---
 
-## Historias de usuario
-
-| ID | Historia | Dónde se cumple |
-|---|---|---|
-| **HU-09** | Ver el listado de candidaturas en una tabla, ordenando y seleccionando filas con el ratón | `ofertas-view`: `TableView` con columnas ordenables; los datos vienen de `OfertaJdbcDAO` |
-| **HU-10** | Gestionar empresas en una pantalla separada, con formulario de alta/edición y tabla asociada | `empresas-view` + `empresa-form-view` |
-| **HU-11** | Gestionar entrevistas de cada oferta (fecha, tipo, resultado) en un panel expandible dentro del detalle | `oferta-detail-view` (`TitledPane` con tabla y botones añadir/editar/borrar) + `entrevista-form-view` |
-| **HU-12** | Modificar el estado de una candidatura desde un desplegable o botones de acción en la propia tabla | Columna *Estado* de `ofertas-view` con `ComboBox` por fila; guarda con `OfertaJdbcDAO.actualizarEstado` |
-| **HU-13** | Filtrar y buscar ofertas por múltiples criterios desde la interfaz, con campos de texto y selectores | Panel de filtros de `ofertas-view` → `OfertaJdbcDAO.buscar(FiltroOferta)` |
-
-## Requisitos del enunciado
+## Requisitos del enunciado (v3.0)
 
 | Requisito | Estado |
 |---|---|
-| Esquema MySQL con `EMPRESA`, `OFERTA` y `ENTREVISTA` y sus relaciones | ✅ `schema.sql` |
-| Migrar las operaciones de la v1 (listar, añadir, ver, borrar, importar) a JDBC | ✅ DAO + `CsvImportService` |
-| Filtros ampliados (salario, fecha, empresa…) con combinaciones múltiples | ✅ `FiltroOferta` + `buscar(...)` |
-| CRUD completo de empresas y entrevistas | ✅ |
-| Cambiar el estado de una candidatura | ✅ |
-| Importar el CSV inicial a la base de datos | ✅ |
-| Consultas con `JOIN` entre tablas | ✅ |
-| Transacciones en operaciones sobre varias tablas | ✅ |
-| Script SQL con la creación del esquema (`schema.sql`) | ✅ |
-| Configuración de conexión externalizada | ✅ `config.properties` y variables de entorno |
-| Interfaz con JavaFX + Scene Builder siguiendo el prototipo Figma | ✅ vistas `.fxml` (enlace al prototipo pendiente) |
-| Listado de ofertas con `TableView`, filtros y botones de acción | ✅ `ofertas-view` |
-| Detalle de oferta con empresa asociada y lista de entrevistas | ✅ `oferta-detail-view` |
-| Formularios de alta/edición de ofertas, empresas y entrevistas con validación | ✅ |
-| Controladores que gestionan eventos y usan la capa de servicio/repositorio | ✅ |
-| Navegación fluida con `FXMLLoader` | ✅ `SceneNavigator` |
+| Hibernate configurado con `hibernate.cfg.xml` y MySQL | ✅ |
+| Todas las entidades mapeadas con anotaciones JPA | ✅ `models/` |
+| Todo el acceso con JDBC sustituido por Hibernate | ✅ no queda código JDBC |
+| Relaciones `@OneToMany` Empresa→Oferta, Oferta→Entrevista, Oferta→Nota y Empresa→Contacto | ✅ |
+| Nuevas entidades `Contacto` y `Nota` (la nota sustituye al texto de la oferta) | ✅ |
+| CRUD completo de contactos y notas | ✅ `ContactoService`, `NotaService` |
+| Estadísticas con HQL: ofertas por empresa, % de éxito por estado y ofertas por mes | ✅ `EstadisticasRepository` |
+| Panel de estadísticas con gráficos o tablas | ✅ `estadisticas-view` (`BarChart` + tabla) |
+| Pantalla de contactos (listado + formulario) | ✅ |
+| Panel de notas en el detalle de la oferta | ✅ |
+| Navegación refinada (menú lateral) | ✅ `sidebar-view` |
+| Controladores con `ObservableList` y *bindings* | ✅ |
+| Estilo «Trackly» según el manual de estilo y el prototipo de Figma | ✅ `style.css` y vistas (documentos en `docs/`) |
+| Accesibilidad | ✅ texto accesible, botones por defecto y foco visible |
+| Asistente de IA | ➖ fuera del alcance de esta entrega |
+| Pruebas unitarias | ✅ modelo, filtros, validaciones de servicios e importación del CSV |
 
 ---
 
@@ -202,39 +224,43 @@ Responde al bloque **Desarrollo de Interfaces** del enunciado (criterios RA1 y R
 - MySQL 8 en marcha
 - No hace falta instalar Maven: el proyecto incluye el *wrapper* (`mvnw`)
 
-### 1. Configurar la base de datos
+### 1. Crear la base de datos
 
-Copia la plantilla `src/main/resources/config.properties.example` como `src/main/resources/config.properties` y ajusta los valores a tu MySQL:
+Hibernate está en modo `validate`, así que **no crea las tablas**: hay que ejecutar `src/main/resources/schema.sql` en MySQL antes de arrancar (con MySQL Workbench, con el cliente de IntelliJ o desde la terminal):
 
-```properties
-db.url=jdbc:mysql://localhost:3307/integrador?createDatabaseIfNotExist=true
-db.user=root
-db.password=cambia-esta-contrasena
+```bash
+mysql -u root -p < src/main/resources/schema.sql
 ```
 
-`config.properties` está ignorado por Git para no subir credenciales. También puedes usar las variables de entorno `DB_URL`, `DB_USER` y `DB_PASSWORD`, que tienen prioridad sobre el fichero.
+El script crea la base de datos `integrador` y las cinco tablas (`empresa`, `oferta`, `entrevista`, `nota`, `contacto`).
 
-La URL de ejemplo usa el puerto **3307** (el del entorno de desarrollo); si tu MySQL escucha en el puerto por defecto, cambia `3307` por `3306`.
+### 2. Configurar la conexión
 
-`schema.sql` crea las tres tablas al arrancar. El parámetro `createDatabaseIfNotExist=true` es importante: la aplicación abre la conexión contra `/integrador` **antes** de ejecutar el script, así que si la base de datos no existe hay que crearla con esa opción o manualmente (`CREATE DATABASE integrador;`).
+Edita `src/main/resources/hibernate.cfg.xml` con los datos de tu MySQL:
 
-### 2. Ejecutar
+```xml
+<property name="hibernate.connection.url">jdbc:mysql://localhost:3307/integrador</property>
+<property name="hibernate.connection.username">root</property>
+<property name="hibernate.connection.password">tu-contraseña</property>
+```
+
+La URL de ejemplo usa el puerto **3307** (el del entorno de desarrollo); si tu MySQL escucha en el puerto por defecto, cambia `3307` por `3306`. Para ver en consola las consultas SQL que genera Hibernate, pon `hibernate.show_sql` a `true` en ese mismo fichero.
+
+### 3. Ejecutar
 
 ```bash
 ./mvnw clean javafx:run        # Linux / macOS
 mvnw.cmd clean javafx:run      # Windows
 ```
 
-También se puede ejecutar `Launcher` desde IntelliJ IDEA o con `java -cp ... org.example.ejerciciointegrador.Launcher` (su `main` es público).
-
-Para ejecutar solo las pruebas unitarias:
+También se puede ejecutar `Launcher` desde IntelliJ IDEA (su `main` es público). Para ejecutar solo las pruebas unitarias:
 
 ```bash
 ./mvnw test          # Linux / macOS
 mvnw.cmd test        # Windows
 ```
 
-### 3. Importar los datos iniciales
+### 4. Importar los datos iniciales
 
 En la pantalla **Candidaturas**, pulsa **Importar CSV** y elige el fichero. En el repositorio tienes `ejemplo-candidaturas.csv` listo para probar. Formato esperado (con cabecera, separador `;`, fechas `dd/MM/yyyy`):
 
@@ -244,15 +270,15 @@ id;titulo;empresa;estado;fechaPostulacion;enlace;notas
 2;Backend Developer;Accenture;entrevista;20/10/2026;https://empleo.example.com/accenture/2002;Contacto por LinkedIn con la recruiter
 ```
 
-La columna `id` se ignora (la asigna MySQL). Las empresas que no existan se crean automáticamente.
+La columna `id` se ignora (la asigna MySQL). Las empresas que no existan se crean automáticamente y la columna `notas`, si no está vacía, se guarda como una nota de la oferta.
 
 ## Solución de problemas
 
-- **«No se encontró el recurso schema.sql»:** asegúrate de que `src/main/resources/schema.sql` está incluido en el repositorio y no solo en tu carpeta local.
-- **«Falta la configuración de la base de datos»:** copia `config.properties.example` como `config.properties` o define `DB_URL` y `DB_USER`.
-- **«Access denied for user root»:** revisa `db.password` (o `DB_PASSWORD`) y los permisos del usuario en MySQL.
-- **Error de conexión / Communications link failure:** comprueba que MySQL esté arrancado y que el puerto sea correcto (3307 en el entorno de desarrollo, 3306 si es el estándar).
-- **«Unknown database 'integrador'»:** añade `?createDatabaseIfNotExist=true` a la URL o ejecuta `CREATE DATABASE integrador;` antes de arrancar.
+- **`Schema-validation: missing table [...]`:** faltan tablas. Ejecuta `schema.sql` en MySQL (paso 1).
+- **`Schema-validation: wrong column type`:** la tabla se creó con un esquema anterior. Elimina las tablas viejas y vuelve a ejecutar `schema.sql`.
+- **«Access denied for user root»:** revisa usuario y contraseña en `hibernate.cfg.xml`.
+- **`Communications link failure`:** comprueba que MySQL esté arrancado y que el puerto de la URL sea correcto (3307 en el entorno de desarrollo, 3306 si es el estándar).
+- **`Unknown database 'integrador'`:** la base de datos no existe; ejecuta `schema.sql`, que la crea.
 - **El CSV no importa:** la cabecera debe ser exactamente `id;titulo;empresa;estado;fechaPostulacion;enlace;notas`, con `;` como separador y fechas `dd/MM/yyyy`.
 
 ---

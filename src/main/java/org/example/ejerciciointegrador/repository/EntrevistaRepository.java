@@ -59,18 +59,4 @@ public class EntrevistaRepository implements Repository<Entrevista, Long> {
     public void delete(Entrevista entity) {
         sessionFactory.getCurrentSession().remove(entity);
     }
-
-    /**
-     * Recupera las entrevistas de una oferta, de la más antigua a la más reciente.
-     *
-     * @param idOferta identificador de la oferta
-     * @return entrevistas de esa oferta
-     */
-    public List<Entrevista> findByOferta(Long idOferta) {
-        return sessionFactory.getCurrentSession()
-                .createQuery("FROM Entrevista e WHERE e.oferta.id = :idOferta ORDER BY e.fecha",
-                        Entrevista.class)
-                .setParameter("idOferta", idOferta)
-                .getResultList();
-    }
 }

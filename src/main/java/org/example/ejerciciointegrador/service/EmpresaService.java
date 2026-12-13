@@ -29,16 +29,6 @@ public class EmpresaService {
     }
 
     /**
-     * Busca una empresa por su identificador.
-     *
-     * @param id identificador
-     * @return la empresa, o vacío si no existe
-     */
-    public Optional<Empresa> obtener(Long id) {
-        return Transaccion.ejecutar(sf, () -> empresaRepository.findById(id));
-    }
-
-    /**
      * Crea o actualiza una empresa.
      * <p>
      * Al editar se copian los campos sobre la entidad cargada de la BD, en

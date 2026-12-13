@@ -59,18 +59,4 @@ public class NotaRepository implements Repository<Nota, Long> {
     public void delete(Nota entity) {
         sessionFactory.getCurrentSession().remove(entity);
     }
-
-    /**
-     * Recupera las notas de una oferta, la más reciente primero.
-     *
-     * @param idOferta identificador de la oferta
-     * @return notas de esa oferta
-     */
-    public List<Nota> findByOferta(Long idOferta) {
-        return sessionFactory.getCurrentSession()
-                .createQuery("FROM Nota n WHERE n.oferta.id = :idOferta ORDER BY n.fechaCreacion DESC",
-                        Nota.class)
-                .setParameter("idOferta", idOferta)
-                .getResultList();
-    }
 }

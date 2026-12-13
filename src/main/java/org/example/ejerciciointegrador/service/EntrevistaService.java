@@ -7,7 +7,6 @@ import org.example.ejerciciointegrador.repository.EntrevistaRepository;
 import org.example.ejerciciointegrador.repository.OfertaRepository;
 import org.hibernate.SessionFactory;
 
-import java.util.List;
 import java.util.Objects;
 
 /**
@@ -19,16 +18,6 @@ public class EntrevistaService {
     private final SessionFactory sf;
     private final EntrevistaRepository entrevistaRepository;
     private final OfertaRepository ofertaRepository;
-
-    /**
-     * Lista las entrevistas de una oferta, por fecha.
-     *
-     * @param idOferta identificador de la oferta
-     * @return entrevistas de esa oferta
-     */
-    public List<Entrevista> listarPorOferta(Long idOferta) {
-        return Transaccion.ejecutar(sf, () -> entrevistaRepository.findByOferta(idOferta));
-    }
 
     /**
      * Crea o actualiza una entrevista. Al crearla se engancha a la oferta que
