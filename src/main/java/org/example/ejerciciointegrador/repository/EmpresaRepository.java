@@ -1,14 +1,15 @@
 package org.example.ejerciciointegrador.repository;
 
-import com.mysql.cj.xdevapi.SessionFactory;
 import org.example.ejerciciointegrador.models.Empresa;
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
 
 import java.util.List;
 import java.util.Optional;
 
 public class EmpresaRepository implements Repository<Empresa, Long> {
 
-    private SessionFactory sessionFactory ;
+    private final SessionFactory sessionFactory;
 
     /**
      * @param sessionFactory fábrica de sesiones compartida
@@ -73,6 +74,19 @@ public class EmpresaRepository implements Repository<Empresa, Long> {
                 .setParameter("nombre", nombre.trim())
                 .setMaxResults(1)
                 .uniqueResultOptional();
+    }
+
+    /**
+     * Cuenta las ofertas de una empresa.
+     *
+     * @param idEmpresa identificador de la empresa
+     * @return número de ofertas enviadas a esa empresa
+     */
+    public long contarOfertas(Long idEmpresa) {
+        return sessionFactory.getCurrentSession()
+                .createQuery("SELECT count(o) FROM Oferta o WHERE o.empresa.id = :idEmpresa", Long.class)
+                .setParameter("idEmpresa", idEmpresa)
+                .getSingleResult();
     }
 
 }

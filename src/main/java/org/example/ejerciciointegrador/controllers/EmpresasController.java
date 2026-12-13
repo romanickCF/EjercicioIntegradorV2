@@ -1,7 +1,9 @@
 package org.example.ejerciciointegrador.controllers;
 
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -12,11 +14,10 @@ import lombok.RequiredArgsConstructor;
 import org.example.ejerciciointegrador.common.Alertas;
 import org.example.ejerciciointegrador.common.AppContext;
 import org.example.ejerciciointegrador.common.SceneNavigator;
-import org.example.ejerciciointegrador.data.EmpresaJdbcDAO;
 import org.example.ejerciciointegrador.models.Empresa;
+import org.example.ejerciciointegrador.service.EmpresaService;
 
 import java.net.URL;
-import java.util.List;
 import java.util.ResourceBundle;
 
 /**
@@ -56,8 +57,11 @@ public class EmpresasController implements Initializable {
     @FXML
     private Label lblTotal;
 
-    /** DAO de empresas. */
-    private final EmpresaJdbcDAO empresaDAO;
+    /** Servicio de empresas. */
+    private final EmpresaService empresaService;
+
+    /** Empresas que muestra la tabla; la tabla y el contador están ligados a esta lista. */
+    private final ObservableList<Empresa> empresas = FXCollections.observableArrayList();
 
     /**
      * Se invoca automáticamente después de cargar el FXML.
@@ -75,6 +79,8 @@ public class EmpresasController implements Initializable {
         cSector.setCellValueFactory(row -> new SimpleStringProperty(texto(row.getValue().getSector())));
         cWeb.setCellValueFactory(row -> new SimpleStringProperty(texto(row.getValue().getWeb())));
         cFecha.setCellValueFactory(row -> new SimpleStringProperty(row.getValue().getFechaTexto()));
+        table.setItems(empresas);
+        lblTotal.textProperty().bind(Bindings.size(empresas).asString("%d empresas"));
         cargar();
     }
 
@@ -105,7 +111,7 @@ public class EmpresasController implements Initializable {
 
     /**
      * Borra la empresa seleccionada tras pedir confirmación, avisando de que
-     * también se borrarán sus candidaturas y entrevistas.
+     * también se borrarán sus contactos y candidaturas (con sus notas y entrevistas).
      *
      * @param actionEvent evento de acción generado al pulsar el botón borrar
      */
@@ -116,13 +122,11 @@ public class EmpresasController implements Initializable {
             return;
         }
         try {
-            int ofertas = empresaDAO.contarOfertas(empresa.getId());
-            String aviso = ofertas == 0
-                    ? "¿Borrar la empresa \"" + empresa.getNombre() + "\"?"
-                    : "¿Borrar la empresa \"" + empresa.getNombre() + "\"?\nSe borrarán también sus "
-                    + ofertas + " candidaturas y las entrevistas asociadas.";
+            long ofertas = empresaService.contarOfertas(empresa.getId());
+            String aviso = "¿Borrar la empresa \"" + empresa.getNombre() + "\"?\nSe borrarán también sus contactos"
+                    + (ofertas == 0 ? "." : " y sus " + ofertas + " candidaturas, con sus notas y entrevistas.");
             if (Alertas.confirmar(aviso)) {
-                empresaDAO.deleteById(empresa.getId());
+                empresaService.eliminar(empresa.getId());
                 cargar();
             }
         } catch (RuntimeException e) {
@@ -147,9 +151,7 @@ public class EmpresasController implements Initializable {
      */
     private void cargar() {
         try {
-            List<Empresa> empresas = empresaDAO.findAll();
-            table.setItems(FXCollections.observableArrayList(empresas));
-            lblTotal.setText(empresas.size() + " empresas");
+            empresas.setAll(empresaService.listar());
         } catch (RuntimeException e) {
             Alertas.error("Error al consultar la base de datos: " + e.getMessage());
         }

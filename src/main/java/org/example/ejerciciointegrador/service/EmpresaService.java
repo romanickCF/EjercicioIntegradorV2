@@ -80,6 +80,37 @@ public class EmpresaService {
     }
 
     /**
+     * Devuelve la empresa con ese nombre (sin distinguir mayúsculas) o la crea
+     * si no existe. Lo usa el formulario de oferta, donde la empresa se escribe a mano.
+     *
+     * @param nombre nombre de la empresa
+     * @return la empresa existente o la recién creada
+     * @throws IllegalArgumentException si el nombre está vacío
+     */
+    public Empresa buscarOCrear(String nombre) {
+        if (Validaciones.vacio(nombre)) {
+            throw new IllegalArgumentException("El nombre de la empresa es obligatorio.");
+        }
+        final String limpio = nombre.trim();
+        return Transaccion.ejecutar(sf, () -> empresaRepository.findByNombre(limpio).orElseGet(() -> {
+            Empresa nueva = new Empresa();
+            nueva.setNombre(limpio);
+            nueva.setFechaRegistro(LocalDate.now());
+            return empresaRepository.save(nueva);
+        }));
+    }
+
+    /**
+     * Cuenta las ofertas de una empresa (para avisar antes de borrarla).
+     *
+     * @param id identificador de la empresa
+     * @return número de ofertas de esa empresa
+     */
+    public long contarOfertas(Long id) {
+        return Transaccion.ejecutar(sf, () -> empresaRepository.contarOfertas(id));
+    }
+
+    /**
      * Elimina una empresa junto con sus ofertas (y sus notas y entrevistas) y sus contactos.
      *
      * @param id identificador de la empresa

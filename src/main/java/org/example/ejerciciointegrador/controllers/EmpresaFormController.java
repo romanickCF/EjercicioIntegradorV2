@@ -11,12 +11,11 @@ import lombok.RequiredArgsConstructor;
 import org.example.ejerciciointegrador.common.Alertas;
 import org.example.ejerciciointegrador.common.AppContext;
 import org.example.ejerciciointegrador.common.SceneNavigator;
-import org.example.ejerciciointegrador.data.EmpresaJdbcDAO;
 import org.example.ejerciciointegrador.models.Empresa;
+import org.example.ejerciciointegrador.service.EmpresaService;
 
 import java.net.URL;
 import java.time.LocalDate;
-import java.util.Optional;
 import java.util.ResourceBundle;
 
 /**
@@ -49,8 +48,8 @@ public class EmpresaFormController implements Initializable {
     @FXML
     private DatePicker dpFecha;
 
-    /** DAO de empresas. */
-    private final EmpresaJdbcDAO empresaDAO;
+    /** Servicio de empresas. */
+    private final EmpresaService empresaService;
 
     /** Empresa que se edita, o {@code null} si se está creando una nueva. */
     private Empresa empresa;
@@ -103,26 +102,20 @@ public class EmpresaFormController implements Initializable {
             return;
         }
 
+        Empresa datos = new Empresa();
+        if (empresa != null) {
+            datos.setId(empresa.getId());
+        }
+        datos.setNombre(nombre);
+        datos.setSector(txtSector.getText());
+        datos.setWeb(web);
+        datos.setFechaRegistro(dpFecha.getValue());
+
         try {
-            Optional<Empresa> duplicada = empresaDAO.findByNombre(nombre);
-            boolean nombreRepetido = duplicada.isPresent()
-                    && (empresa == null || !duplicada.get().getId().equals(empresa.getId()));
-            if (nombreRepetido) {
-                Alertas.error("Ya existe una empresa con ese nombre.");
-                return;
-            }
-
-            Empresa datos = (empresa == null) ? new Empresa() : empresa;
-            datos.setNombre(nombre);
-            datos.setSector(txtSector.getText());
-            datos.setWeb(web);
-            datos.setFechaRegistro(dpFecha.getValue());
-
-            if (empresa == null) {
-                empresaDAO.save(datos);
-            } else {
-                empresaDAO.update(datos);
-            }
+            empresaService.guardar(datos);
+        } catch (IllegalArgumentException e) {
+            Alertas.error(e.getMessage());
+            return;
         } catch (RuntimeException e) {
             Alertas.error("No se pudo guardar la empresa: " + e.getMessage());
             return;
