@@ -8,9 +8,14 @@ import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.TitledPane;
 import lombok.RequiredArgsConstructor;
 import org.example.ejerciciointegrador.common.Alertas;
@@ -21,19 +26,19 @@ import org.example.ejerciciointegrador.models.Entrevista;
 import org.example.ejerciciointegrador.models.Nota;
 import org.example.ejerciciointegrador.models.Oferta;
 import org.example.ejerciciointegrador.service.EntrevistaService;
+import org.example.ejerciciointegrador.service.NotaService;
 import org.example.ejerciciointegrador.service.OfertaService;
 
 import java.net.URL;
 import java.util.Comparator;
 import java.util.ResourceBundle;
-import java.util.stream.Collectors;
 
 /**
  * Controlador de la pantalla de detalle de una oferta.
  * <p>
  * Muestra toda la información de la candidatura, los datos de su empresa y,
- * dentro de un panel expandible, la lista de entrevistas con sus acciones de
- * alta, edición y borrado (HU-11).
+ * dentro de paneles expandibles, la lista de entrevistas y la de notas, cada
+ * una con sus acciones de alta, edición y borrado (HU-11).
  * </p>
  */
 @RequiredArgsConstructor
@@ -62,10 +67,6 @@ public class OfertaDetailController implements Initializable {
     /** Descripción de la oferta. */
     @FXML
     private Label lblDescripcion;
-
-    /** Notas de la candidatura. */
-    @FXML
-    private Label lblNotas;
 
     /** Nombre de la empresa. */
     @FXML
@@ -107,14 +108,44 @@ public class OfertaDetailController implements Initializable {
     @FXML
     private TableColumn<Entrevista, String> cENotas;
 
+    /** Panel expandible con las notas. */
+    @FXML
+    private TitledPane paneNotas;
+
+    /** Lista de notas de la oferta, la más reciente primero. */
+    @FXML
+    private ListView<Nota> listNotas;
+
+    /** Área de texto para escribir una nota nueva. */
+    @FXML
+    private TextArea txtNota;
+
+    /** Botón que guarda la nota escrita. */
+    @FXML
+    private Button btnAnadirNota;
+
+    /** Botón que edita la nota seleccionada. */
+    @FXML
+    private Button btnEditarNota;
+
+    /** Botón que borra la nota seleccionada. */
+    @FXML
+    private Button btnBorrarNota;
+
     /** Servicio de ofertas. */
     private final OfertaService ofertaService;
 
     /** Servicio de entrevistas. */
     private final EntrevistaService entrevistaService;
 
+    /** Servicio de notas. */
+    private final NotaService notaService;
+
     /** Entrevistas que muestra la tabla; la tabla y el título del panel están ligados a esta lista. */
     private final ObservableList<Entrevista> entrevistas = FXCollections.observableArrayList();
+
+    /** Notas que muestra la lista; la lista y el título del panel están ligados a esta lista. */
+    private final ObservableList<Nota> notas = FXCollections.observableArrayList();
 
     /** Oferta que se está mostrando. */
     private Oferta oferta;
@@ -140,6 +171,20 @@ public class OfertaDetailController implements Initializable {
         tableEntrevistas.setItems(entrevistas);
         paneEntrevistas.textProperty().bind(Bindings.size(entrevistas).asString("Entrevistas (%d)"));
 
+        listNotas.setItems(notas);
+        listNotas.setCellFactory(lista -> new ListCell<>() {
+            @Override
+            protected void updateItem(Nota nota, boolean vacia) {
+                super.updateItem(nota, vacia);
+                setText(vacia || nota == null ? null : nota.getFechaTexto() + " — " + nota.getTexto());
+                setWrapText(true);
+            }
+        });
+        paneNotas.textProperty().bind(Bindings.size(notas).asString("Notas (%d)"));
+        btnEditarNota.disableProperty().bind(listNotas.getSelectionModel().selectedItemProperty().isNull());
+        btnBorrarNota.disableProperty().bind(listNotas.getSelectionModel().selectedItemProperty().isNull());
+        btnAnadirNota.disableProperty().bind(txtNota.textProperty().isEmpty());
+
         Oferta seleccionada = (Oferta) AppContext.getInstance().get("oferta");
         oferta = (seleccionada == null) ? null : ofertaService.obtenerConDetalle(seleccionada.getId()).orElse(null);
         if (oferta == null) {
@@ -154,7 +199,6 @@ public class OfertaDetailController implements Initializable {
         lblSalario.setText(oferta.getSalarioTexto());
         lblEnlace.setText(texto(oferta.getEnlace()));
         lblDescripcion.setText(texto(oferta.getDescripcion()));
-        lblNotas.setText(texto(textoNotas(oferta)));
 
         Empresa empresa = oferta.getEmpresa();
         lblEmpresa.setText(empresa.getNombre());
@@ -163,6 +207,7 @@ public class OfertaDetailController implements Initializable {
         lblRegistro.setText(empresa.getFechaTexto());
 
         mostrarEntrevistas();
+        mostrarNotas();
     }
 
     /**
@@ -244,11 +289,72 @@ public class OfertaDetailController implements Initializable {
                 + entrevista.getFechaTexto() + "?")) {
             try {
                 entrevistaService.eliminar(entrevista.getId());
-                // Se relee la oferta con su detalle para tener las entrevistas actualizadas
-                oferta = ofertaService.obtenerConDetalle(oferta.getId()).orElse(oferta);
-                mostrarEntrevistas();
+                recargarOferta();
             } catch (RuntimeException e) {
                 Alertas.error("No se pudo borrar la entrevista: " + e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Guarda como nota nueva el texto escrito en el área de notas.
+     *
+     * @param actionEvent evento de acción generado al pulsar el botón añadir nota
+     */
+    @FXML
+    public void anadirNota(ActionEvent actionEvent) {
+        try {
+            notaService.crear(oferta.getId(), txtNota.getText());
+            txtNota.clear();
+            recargarOferta();
+        } catch (IllegalArgumentException e) {
+            Alertas.error(e.getMessage());
+        } catch (RuntimeException e) {
+            Alertas.error("No se pudo guardar la nota: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Pide en un diálogo el nuevo texto de la nota seleccionada y lo guarda.
+     *
+     * @param actionEvent evento de acción generado al pulsar el botón editar nota
+     */
+    @FXML
+    public void editarNota(ActionEvent actionEvent) {
+        Nota nota = listNotas.getSelectionModel().getSelectedItem();
+        if (nota == null) {
+            return;
+        }
+        TextInputDialog dialogo = new TextInputDialog(nota.getTexto());
+        dialogo.setTitle("Editar nota");
+        dialogo.setHeaderText(null);
+        dialogo.setContentText("Texto de la nota:");
+        dialogo.showAndWait().ifPresent(texto -> {
+            try {
+                notaService.editar(nota.getId(), texto);
+                recargarOferta();
+            } catch (IllegalArgumentException e) {
+                Alertas.error(e.getMessage());
+            } catch (RuntimeException e) {
+                Alertas.error("No se pudo editar la nota: " + e.getMessage());
+            }
+        });
+    }
+
+    /**
+     * Borra la nota seleccionada tras pedir confirmación.
+     *
+     * @param actionEvent evento de acción generado al pulsar el botón borrar nota
+     */
+    @FXML
+    public void borrarNota(ActionEvent actionEvent) {
+        Nota nota = listNotas.getSelectionModel().getSelectedItem();
+        if (nota != null && Alertas.confirmar("¿Borrar la nota del " + nota.getFechaTexto() + "?")) {
+            try {
+                notaService.eliminar(nota.getId());
+                recargarOferta();
+            } catch (RuntimeException e) {
+                Alertas.error("No se pudo borrar la nota: " + e.getMessage());
             }
         }
     }
@@ -266,17 +372,23 @@ public class OfertaDetailController implements Initializable {
     }
 
     /**
-     * Construye el texto con las notas de la oferta, una por línea y la más
-     * reciente primero.
-     *
-     * @param oferta oferta con sus notas ya cargadas
-     * @return las notas como texto, o cadena vacía si no tiene ninguna
+     * Rellena la lista con las notas de la oferta, la más reciente primero. El
+     * título del panel se actualiza solo (está ligado a la lista).
      */
-    private static String textoNotas(Oferta oferta) {
-        return oferta.getNotas().stream()
+    private void mostrarNotas() {
+        notas.setAll(oferta.getNotas().stream()
                 .sorted(Comparator.comparing(Nota::getFechaCreacion).reversed())
-                .map(n -> "• " + n.getFechaTexto() + " — " + n.getTexto())
-                .collect(Collectors.joining("\n"));
+                .toList());
+    }
+
+    /**
+     * Relee la oferta con su detalle y refresca las entrevistas y las notas, para
+     * mostrar los cambios hechos por los servicios.
+     */
+    private void recargarOferta() {
+        oferta = ofertaService.obtenerConDetalle(oferta.getId()).orElse(oferta);
+        mostrarEntrevistas();
+        mostrarNotas();
     }
 
     /**
