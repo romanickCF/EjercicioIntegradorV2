@@ -128,6 +128,8 @@ public class SceneNavigator {
                 return new ContactosController(contactoService);
             } else if (type == ContactoFormController.class) {
                 return new ContactoFormController(contactoService, empresaService);
+            } else if (type == EstadisticasController.class) {
+                return new EstadisticasController(estadisticasService);
             } else if (type == SidebarController.class) {
                 return new SidebarController();
             }
