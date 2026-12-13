@@ -222,6 +222,19 @@
     -fx-background-radius: 10;
 }
 
+/* Foco visible (#FDEBE5) para accesibilidad */
+.button:focused,
+.text-field:focused,
+.text-area:focused,
+.combo-box:focused,
+.date-picker:focused,
+.table-view:focused,
+.list-view:focused,
+.titled-pane:focused > .title,
+.chart:focused {
+    -fx-effect: dropshadow(three-pass-box, #FDEBE5, 8, 0.85, 0, 0);
+}
+
 /* Tabla */
 .table-view {
     -fx-background-color: #FFFFFF;
