@@ -30,7 +30,7 @@
     <Button fx:id="btnCandidaturas" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
             onAction="#irCandidaturas" styleClass="nav-item" text="Candidaturas">
         <graphic>
-            <ImageView fitHeight="16.0" fitWidth="16.0" pickOnBounds="true" preserveRatio="true">
+            <ImageView accessibleText="Icono maletín candidaturas" fitHeight="16.0" fitWidth="16.0" pickOnBounds="true" preserveRatio="true">
                 <Image url="@../briefcase.png"/>
             </ImageView>
         </graphic>
@@ -38,7 +38,7 @@
     <Button fx:id="btnEmpresas" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
             onAction="#irEmpresas" styleClass="nav-item" text="Empresas">
         <graphic>
-            <ImageView fitHeight="16.0" fitWidth="16.0" pickOnBounds="true" preserveRatio="true">
+            <ImageView accessibleText="Icono edificio empresas" fitHeight="16.0" fitWidth="16.0" pickOnBounds="true" preserveRatio="true">
                 <Image url="@../building.png"/>
             </ImageView>
         </graphic>
@@ -46,7 +46,7 @@
     <Button fx:id="btnContactos" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
             onAction="#irContactos" styleClass="nav-item" text="Contactos">
         <graphic>
-            <ImageView fitHeight="16.0" fitWidth="16.0" pickOnBounds="true" preserveRatio="true">
+            <ImageView accessibleText="Icono agenda contactos" fitHeight="16.0" fitWidth="16.0" pickOnBounds="true" preserveRatio="true">
                 <Image url="@../contacts.png"/>
             </ImageView>
         </graphic>
@@ -54,7 +54,7 @@
     <Button fx:id="btnEstadisticas" alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" mnemonicParsing="false"
             onAction="#irEstadisticas" styleClass="nav-item" text="Estadísticas">
         <graphic>
-            <ImageView fitHeight="16.0" fitWidth="16.0" pickOnBounds="true" preserveRatio="true">
+            <ImageView accessibleText="Icono gráfico estadísticas" fitHeight="16.0" fitWidth="16.0" pickOnBounds="true" preserveRatio="true">
                 <Image url="@../chart.png"/>
             </ImageView>
         </graphic>
