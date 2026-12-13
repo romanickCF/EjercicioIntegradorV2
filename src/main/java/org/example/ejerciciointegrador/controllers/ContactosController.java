@@ -110,7 +110,7 @@ public class ContactosController implements Initializable {
     @FXML
     public void nuevo(ActionEvent actionEvent) {
         AppContext.getInstance().remove("contacto");
-        SceneNavigator.navigateTo("contacto-form-view.fxml", "Nuevo contacto");
+        SceneNavigator.navigateTo("contactos-form-view.fxml", "Nuevo contacto");
     }
 
     /**
@@ -121,7 +121,7 @@ public class ContactosController implements Initializable {
     @FXML
     public void editar(ActionEvent actionEvent) {
         AppContext.getInstance().put("contacto", table.getSelectionModel().getSelectedItem());
-        SceneNavigator.navigateTo("contacto-form-view.fxml", "Editar contacto");
+        SceneNavigator.navigateTo("contactos-form-view.fxml", "Editar contacto");
     }
 
     /**
