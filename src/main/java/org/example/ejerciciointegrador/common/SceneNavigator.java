@@ -5,10 +5,7 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 import org.example.ejerciciointegrador.App;
 import org.example.ejerciciointegrador.controllers.*;
-import org.example.ejerciciointegrador.data.EmpresaJdbcDAO;
-import org.example.ejerciciointegrador.data.EntrevistaJdbcDAO;
-import org.example.ejerciciointegrador.data.OfertaJdbcDAO;
-import org.example.ejerciciointegrador.service.CsvImportService;
+import org.example.ejerciciointegrador.service.*;
 
 import java.io.IOException;
 import java.net.URL;
@@ -18,8 +15,8 @@ import java.net.URL;
  * <p>
  * Mantiene una única referencia al {@link Stage} compartido y cambia la escena
  * mostrada en él cada vez que se solicita una nueva vista. Crea los
- * controladores mediante una factoría para inyectarles por constructor los DAO
- * y servicios que necesitan.
+ * controladores mediante una factoría para inyectarles por constructor los
+ * servicios que necesitan.
  * </p>
  */
 public class SceneNavigator {
@@ -27,14 +24,23 @@ public class SceneNavigator {
     /** Escenario principal de la aplicación sobre el que se muestran las escenas. */
     private static Stage stage;
 
-    /** DAO de ofertas compartido por los controladores. */
-    private static OfertaJdbcDAO ofertaDAO;
+    /** Servicio de ofertas compartido por los controladores. */
+    private static OfertaService ofertaService;
 
-    /** DAO de empresas compartido por los controladores. */
-    private static EmpresaJdbcDAO empresaDAO;
+    /** Servicio de empresas compartido por los controladores. */
+    private static EmpresaService empresaService;
 
-    /** DAO de entrevistas compartido por los controladores. */
-    private static EntrevistaJdbcDAO entrevistaDAO;
+    /** Servicio de entrevistas compartido por los controladores. */
+    private static EntrevistaService entrevistaService;
+
+    /** Servicio de notas compartido por los controladores. */
+    private static NotaService notaService;
+
+    /** Servicio de contactos compartido por los controladores. */
+    private static ContactoService contactoService;
+
+    /** Servicio de estadísticas compartido por los controladores. */
+    private static EstadisticasService estadisticasService;
 
     /** Servicio de importación de CSV compartido por los controladores. */
     private static CsvImportService importService;
@@ -49,18 +55,26 @@ public class SceneNavigator {
     }
 
     /**
-     * Registra los DAO y servicios que se inyectarán en los controladores.
+     * Registra los servicios que se inyectarán en los controladores.
      *
-     * @param ofertaDAO     DAO de ofertas
-     * @param empresaDAO    DAO de empresas
-     * @param entrevistaDAO DAO de entrevistas
-     * @param importService servicio de importación de CSV
+     * @param ofertaService       servicio de ofertas
+     * @param empresaService      servicio de empresas
+     * @param entrevistaService   servicio de entrevistas
+     * @param notaService         servicio de notas
+     * @param contactoService     servicio de contactos
+     * @param estadisticasService servicio de estadísticas
+     * @param importService       servicio de importación de CSV
      */
-    public static void setServicios(OfertaJdbcDAO ofertaDAO, EmpresaJdbcDAO empresaDAO,
-                                    EntrevistaJdbcDAO entrevistaDAO, CsvImportService importService) {
-        SceneNavigator.ofertaDAO = ofertaDAO;
-        SceneNavigator.empresaDAO = empresaDAO;
-        SceneNavigator.entrevistaDAO = entrevistaDAO;
+    public static void setServicios(OfertaService ofertaService, EmpresaService empresaService,
+                                    EntrevistaService entrevistaService, NotaService notaService,
+                                    ContactoService contactoService, EstadisticasService estadisticasService,
+                                    CsvImportService importService) {
+        SceneNavigator.ofertaService = ofertaService;
+        SceneNavigator.empresaService = empresaService;
+        SceneNavigator.entrevistaService = entrevistaService;
+        SceneNavigator.notaService = notaService;
+        SceneNavigator.contactoService = contactoService;
+        SceneNavigator.estadisticasService = estadisticasService;
         SceneNavigator.importService = importService;
     }
 
@@ -87,17 +101,17 @@ public class SceneNavigator {
 
         fxmlLoader.setControllerFactory(type -> {
             if (type == OfertasController.class) {
-                return new OfertasController(ofertaDAO, importService, empresaDAO);
+                return new OfertasController(ofertaService, importService, empresaService);
             } else if (type == OfertaDetailController.class) {
-                return new OfertaDetailController(ofertaDAO, empresaDAO, entrevistaDAO);
+                return new OfertaDetailController(ofertaService, empresaService, entrevistaService, notaService);
             } else if (type == OfertaFormController.class) {
-                return new OfertaFormController(ofertaDAO, empresaDAO);
+                return new OfertaFormController(ofertaService, empresaService);
             } else if (type == EmpresasController.class) {
-                return new EmpresasController(empresaDAO);
+                return new EmpresasController(empresaService);
             } else if (type == EmpresaFormController.class) {
-                return new EmpresaFormController(empresaDAO);
+                return new EmpresaFormController(empresaService);
             } else if (type == EntrevistaFormController.class) {
-                return new EntrevistaFormController(entrevistaDAO);
+                return new EntrevistaFormController(entrevistaService);
             }
             throw new IllegalArgumentException("Controlador no soportado: " + type.getName());
         });

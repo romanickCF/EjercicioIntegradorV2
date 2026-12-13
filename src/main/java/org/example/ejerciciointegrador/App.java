@@ -5,20 +5,22 @@ import javafx.application.Platform;
 import javafx.stage.Stage;
 import org.example.ejerciciointegrador.common.Alertas;
 import org.example.ejerciciointegrador.common.SceneNavigator;
-import org.example.ejerciciointegrador.data.*;
-import org.example.ejerciciointegrador.service.CsvImportService;
-
-import javax.sql.DataSource;
+import org.example.ejerciciointegrador.repository.*;
+import org.example.ejerciciointegrador.service.*;
+import org.hibernate.SessionFactory;
 
 /**
  * Clase principal de la aplicación JavaFX.
  * <p>
- * Prepara la base de datos (creación de las tablas), crea los DAO y el
- * servicio de importación, los registra en el {@link SceneNavigator} para
- * inyectarlos en los controladores y muestra la pantalla de candidaturas.
+ * Obtiene el {@code SessionFactory} de Hibernate, construye los repositorios y
+ * los servicios, los registra en el {@link SceneNavigator} para inyectarlos en
+ * los controladores y muestra la pantalla de candidaturas.
  * </p>
  */
 public class App extends Application {
+
+    /** Fábrica de sesiones de Hibernate; se cierra al salir de la aplicación. */
+    private SessionFactory sessionFactory;
 
     /**
      * Punto de entrada de JavaFX. Se ejecuta automáticamente al arrancar la
@@ -29,27 +31,49 @@ public class App extends Application {
      */
     @Override
     public void start(Stage stage) {
-        DataSource ds;
         try {
-            ds = DataSourceFactory.getDataSource();
-            DataBaseInitializer.initialize(ds);
-        } catch (RuntimeException e) {
+            sessionFactory = SessionFactoryProvider.getSessionFactory();
+        } catch (RuntimeException | ExceptionInInitializerError e) {
+            // Si el SessionFactory no se puede construir, el static de SessionFactoryProvider
+            // falla con un Error (no una RuntimeException): se captura aquí también.
+            Throwable causa = (e.getCause() != null) ? e.getCause() : e;
             Alertas.error("No se pudo conectar con la base de datos.\n"
-                    + "Revisa config.properties y que MySQL esté en marcha.\n\n" + e.getMessage());
+                    + "Revisa hibernate.cfg.xml y que MySQL esté en marcha.\n\n" + causa.getMessage());
             Platform.exit();
             return;
         }
 
-        EmpresaJdbcDAO empresaDAO = new EmpresaJdbcDAO(ds);
-        OfertaJdbcDAO ofertaDAO = new OfertaJdbcDAO(ds);
-        EntrevistaJdbcDAO entrevistaDAO = new EntrevistaJdbcDAO(ds);
-        CsvImportService importService = new CsvImportService(ds, empresaDAO, ofertaDAO);
+        EmpresaRepository empresaRepo = new EmpresaRepository(sessionFactory);
+        OfertaRepository ofertaRepo = new OfertaRepository(sessionFactory);
+        EntrevistaRepository entrevistaRepo = new EntrevistaRepository(sessionFactory);
+        NotaRepository notaRepo = new NotaRepository(sessionFactory);
+        ContactoRepository contactoRepo = new ContactoRepository(sessionFactory);
+        EstadisticasRepository estadisticasRepo = new EstadisticasRepository(sessionFactory);
+
+        EmpresaService empresaService = new EmpresaService(sessionFactory, empresaRepo);
+        OfertaService ofertaService = new OfertaService(sessionFactory, ofertaRepo, empresaRepo);
+        EntrevistaService entrevistaService = new EntrevistaService(sessionFactory, entrevistaRepo, ofertaRepo);
+        NotaService notaService = new NotaService(sessionFactory, notaRepo, ofertaRepo);
+        ContactoService contactoService = new ContactoService(sessionFactory, contactoRepo, empresaRepo);
+        EstadisticasService estadisticasService = new EstadisticasService(sessionFactory, estadisticasRepo);
+        CsvImportService importService = new CsvImportService(sessionFactory, empresaRepo, ofertaRepo);
 
         SceneNavigator.setStage(stage);
-        SceneNavigator.setServicios(ofertaDAO, empresaDAO, entrevistaDAO, importService);
+        SceneNavigator.setServicios(ofertaService, empresaService, entrevistaService,
+                notaService, contactoService, estadisticasService, importService);
         SceneNavigator.navigateTo("ofertas-view.fxml", "Candidaturas");
         stage.setMinWidth(900);
         stage.setMinHeight(600);
         stage.show();
+    }
+
+    /**
+     * Cierra el {@code SessionFactory} al salir de la aplicación.
+     */
+    @Override
+    public void stop() {
+        if (sessionFactory != null && sessionFactory.isOpen()) {
+            sessionFactory.close();
+        }
     }
 }
