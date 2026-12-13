@@ -1,7 +1,9 @@
 package org.example.ejerciciointegrador.controllers;
 
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -12,15 +14,16 @@ import lombok.RequiredArgsConstructor;
 import org.example.ejerciciointegrador.common.Alertas;
 import org.example.ejerciciointegrador.common.AppContext;
 import org.example.ejerciciointegrador.common.SceneNavigator;
-import org.example.ejerciciointegrador.data.EmpresaJdbcDAO;
-import org.example.ejerciciointegrador.repository.FiltroOferta;
-import org.example.ejerciciointegrador.data.OfertaJdbcDAO;
 import org.example.ejerciciointegrador.models.Empresa;
 import org.example.ejerciciointegrador.models.Oferta;
+import org.example.ejerciciointegrador.repository.FiltroOferta;
 import org.example.ejerciciointegrador.service.CsvImportService;
+import org.example.ejerciciointegrador.service.EmpresaService;
+import org.example.ejerciciointegrador.service.OfertaService;
 
 import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.URL;
 import java.nio.file.NoSuchFileException;
 import java.time.LocalDate;
@@ -101,14 +104,17 @@ public class OfertasController implements Initializable {
     @FXML
     private Label lblTotal;
 
-    /** DAO utilizado para consultar y modificar las ofertas. */
-    private final OfertaJdbcDAO ofertaDAO;
+    /** Servicio utilizado para consultar y modificar las ofertas. */
+    private final OfertaService ofertaService;
 
     /** Servicio utilizado para importar el CSV. */
     private final CsvImportService importService;
 
-    /** DAO utilizado para cargar las empresas del desplegable de filtro. */
-    private final EmpresaJdbcDAO empresaDAO;
+    /** Servicio utilizado para cargar las empresas del desplegable de filtro. */
+    private final EmpresaService empresaService;
+
+    /** Ofertas que muestra la tabla; la tabla y el contador están ligados a esta lista. */
+    private final ObservableList<Oferta> ofertas = FXCollections.observableArrayList();
 
     /**
      * Se invoca automáticamente después de cargar el FXML.
@@ -135,6 +141,9 @@ public class OfertasController implements Initializable {
         cSalario.setCellValueFactory(row -> new SimpleStringProperty(row.getValue().getSalarioTexto()));
         cFecha.setCellValueFactory(row -> new SimpleStringProperty(row.getValue().getFechaTexto()));
 
+        table.setItems(ofertas);
+        lblTotal.textProperty().bind(Bindings.size(ofertas).asString("%d candidaturas"));
+
         // HU-12: cambiar el estado desde un desplegable en la propia tabla
         table.setEditable(true);
         cEstado.setCellFactory(ComboBoxTableCell.forTableColumn(
@@ -144,8 +153,8 @@ public class OfertasController implements Initializable {
             String nuevo = event.getNewValue();
             if (nuevo != null && !nuevo.equals(oferta.getEstado())) {
                 try {
-                    ofertaDAO.actualizarEstado(oferta.getId(), nuevo);
-                    oferta.setEstado(nuevo);
+                    Oferta actualizada = ofertaService.cambiarEstado(oferta.getId(), nuevo);
+                    ofertas.set(ofertas.indexOf(oferta), actualizada);
                 } catch (RuntimeException e) {
                     Alertas.error("No se pudo cambiar el estado: " + e.getMessage());
                 }
@@ -226,7 +235,7 @@ public class OfertasController implements Initializable {
     }
 
     /**
-     * Borra la oferta seleccionada (y sus entrevistas) tras pedir confirmación.
+     * Borra la oferta seleccionada (con sus notas y entrevistas) tras pedir confirmación.
      *
      * @param actionEvent evento de acción generado al pulsar el botón borrar
      */
@@ -237,9 +246,9 @@ public class OfertasController implements Initializable {
             return;
         }
         if (Alertas.confirmar("¿Borrar la candidatura \"" + oferta.getTitulo()
-                + "\" y sus entrevistas?")) {
+                + "\" con sus notas y entrevistas?")) {
             try {
-                ofertaDAO.deleteById(oferta.getId());
+                ofertaService.eliminar(oferta.getId());
                 cargar();
             } catch (RuntimeException e) {
                 Alertas.error("No se pudo borrar la candidatura: " + e.getMessage());
@@ -294,7 +303,7 @@ public class OfertasController implements Initializable {
      * Carga en el desplegable los nombres de las empresas existentes.
      */
     private void recargarEmpresas() {
-        List<String> nombres = empresaDAO.findAll().stream()
+        List<String> nombres = empresaService.listar().stream()
                 .map(Empresa::getNombre)
                 .toList();
         cmbEmpresa.getItems().setAll(nombres);
@@ -305,9 +314,7 @@ public class OfertasController implements Initializable {
      */
     private void cargar() {
         try {
-            List<Oferta> ofertas = ofertaDAO.buscar(filtroActual());
-            table.setItems(FXCollections.observableArrayList(ofertas));
-            lblTotal.setText(ofertas.size() + " candidaturas");
+            ofertas.setAll(ofertaService.buscar(filtroActual()));
         } catch (IllegalArgumentException e) {
             Alertas.error(e.getMessage());
         } catch (RuntimeException e) {
@@ -326,12 +333,12 @@ public class OfertasController implements Initializable {
         if (estado == null || TODOS.equals(estado)) {
             estado = null;
         }
-        Double min = parseSalario(txtSalarioMin.getText(), "salario mínimo");
-        Double max = parseSalario(txtSalarioMax.getText(), "salario máximo");
+        BigDecimal min = parseSalario(txtSalarioMin.getText(), "salario mínimo");
+        BigDecimal max = parseSalario(txtSalarioMax.getText(), "salario máximo");
         LocalDate desde = dpDesde.getValue();
         LocalDate hasta = dpHasta.getValue();
 
-        if (min != null && max != null && min > max) {
+        if (min != null && max != null && min.compareTo(max) > 0) {
             throw new IllegalArgumentException("El salario mínimo no puede ser mayor que el máximo.");
         }
         if (desde != null && hasta != null && desde.isAfter(hasta)) {
@@ -348,17 +355,17 @@ public class OfertasController implements Initializable {
      * @return el valor numérico, o {@code null} si el campo está vacío
      * @throws IllegalArgumentException si no es un número válido o es negativo
      */
-    private Double parseSalario(String texto, String nombre) {
+    private BigDecimal parseSalario(String texto, String nombre) {
         if (texto == null || texto.isBlank()) {
             return null;
         }
-        double valor;
+        BigDecimal valor;
         try {
-            valor = Double.parseDouble(texto.trim().replace(',', '.'));
+            valor = new BigDecimal(texto.trim().replace(',', '.'));
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("El " + nombre + " debe ser un número.");
         }
-        if (valor < 0) {
+        if (valor.signum() < 0) {
             throw new IllegalArgumentException("El " + nombre + " no puede ser negativo.");
         }
         return valor;
