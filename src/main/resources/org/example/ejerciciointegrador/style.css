@@ -235,6 +235,20 @@
     -fx-effect: dropshadow(three-pass-box, #FDEBE5, 8, 0.85, 0, 0);
 }
 
+/* En el menú lateral (fondo oscuro) el halo claro se ve borroso: sin halo, y el foco es un
+   borde nítido que solo se dibuja al navegar con el tabulador (clase "teclado" de la raíz) */
+.button.nav-item:focused,
+.button.nav-item-active:focused {
+    -fx-effect: null;
+}
+
+.teclado .button.nav-item:focused,
+.teclado .button.nav-item-active:focused {
+    -fx-border-color: #EB6A4B;
+    -fx-border-width: 2;
+    -fx-border-radius: 10;
+}
+
 /* Tabla */
 .table-view {
     -fx-background-color: #FFFFFF;

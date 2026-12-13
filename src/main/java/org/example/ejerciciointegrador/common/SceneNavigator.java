@@ -2,6 +2,9 @@ package org.example.ejerciciointegrador.common;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 import org.example.ejerciciointegrador.App;
 import org.example.ejerciciointegrador.controllers.*;
@@ -146,8 +149,31 @@ public class SceneNavigator {
                     : new Scene(root, anterior.getWidth(), anterior.getHeight());
             stage.setTitle(title);
             stage.setScene(scene);
+            marcarNavegacionPorTeclado(scene, root);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    /**
+     * Añade a la raíz la clase CSS {@code teclado} mientras el usuario navega con
+     * el tabulador, y la quita en cuanto pulsa el ratón.
+     * <p>
+     * Al mostrar una escena, JavaFX da el foco al primer control, que en las
+     * pantallas con menú es siempre «Candidaturas». Con esta clase, el CSS solo
+     * dibuja el borde de foco del menú cuando se usa el teclado, y no deja
+     * marcado un botón que el usuario no ha elegido.
+     * </p>
+     *
+     * @param scene escena recién mostrada
+     * @param root  raíz de la escena
+     */
+    private static void marcarNavegacionPorTeclado(Scene scene, Parent root) {
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.TAB && !root.getStyleClass().contains("teclado")) {
+                root.getStyleClass().add("teclado");
+            }
+        });
+        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> root.getStyleClass().remove("teclado"));
     }
 }
