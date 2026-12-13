@@ -7,6 +7,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -66,8 +67,8 @@ public class Oferta {
         private String enlace;
 
         /** Salario ofrecido (opcional, {@code null} si no se conoce). */
-        @Column(name = "salario")
-        private Double salario;
+        @Column(name = "salario", precision = 10, scale = 2)
+        private BigDecimal salario;
 
         /** Entrevistas de esta candidatura. */
         @OneToMany(mappedBy = "oferta", cascade = CascadeType.ALL)

@@ -2,6 +2,7 @@ package org.example.ejerciciointegrador.models;
 
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -70,7 +71,7 @@ class OfertaTest {
         assertEquals("26/10/2026", oferta.getFechaTexto());
         assertEquals("--", oferta.getSalarioTexto());
 
-        oferta.setSalario(35000.0);
+        oferta.setSalario(new BigDecimal("35000"));
         assertTrue(oferta.getSalarioTexto().contains("35000"));
         assertTrue(oferta.getSalarioTexto().contains("€"));
     }

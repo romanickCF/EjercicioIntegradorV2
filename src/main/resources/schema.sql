@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS oferta (
                                       estado            VARCHAR(20) NOT NULL,
                                       fechaPostulacion  DATE NOT NULL,
                                       enlace            VARCHAR(300) NULL,
-                                      salario           DOUBLE NULL,
+                                      salario           DECIMAL(10,2) NULL,
                                       CONSTRAINT fk_oferta_empresa_v2 FOREIGN KEY (id_empresa) REFERENCES empresa (id),
                                       CONSTRAINT ck_oferta_estado CHECK (estado IN ('pendiente','entrevista','rechazado','aceptado'))
 ) DEFAULT CHARSET = utf8mb4;

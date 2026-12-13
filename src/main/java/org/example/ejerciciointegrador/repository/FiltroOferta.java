@@ -1,5 +1,6 @@
 package org.example.ejerciciointegrador.repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -15,7 +16,7 @@ import java.time.LocalDate;
  * @param hasta      fecha de postulación máxima (inclusive)
  */
 public record FiltroOferta(String texto, String empresa, String estado,
-                           Double salarioMin, Double salarioMax,
+                           BigDecimal salarioMin, BigDecimal salarioMax,
                            LocalDate desde, LocalDate hasta) {
 
     /**
