@@ -55,8 +55,7 @@
                <TextArea fx:id="txtDescripcion" prefRowCount="3" wrapText="true" GridPane.columnIndex="1"
                          GridPane.rowIndex="6"/>
                <Label styleClass="etiqueta" text="Notas" GridPane.rowIndex="7"/>
-               <TextArea fx:id="txtNotas" prefRowCount="3" wrapText="true" GridPane.columnIndex="1"
-                         GridPane.rowIndex="7"/>
+
             </GridPane>
             <FlowPane alignment="CENTER_RIGHT" hgap="12.0">
                <padding>
