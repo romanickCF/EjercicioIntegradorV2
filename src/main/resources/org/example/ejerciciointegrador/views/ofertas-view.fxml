@@ -21,36 +21,7 @@
 
 <BorderPane prefHeight="720.0" prefWidth="1180.0" styleClass="trackly-root" stylesheets="@../style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.ejerciciointegrador.controllers.OfertasController">
    <left>
-      <VBox spacing="8.0" styleClass="sidebar">
-         <padding>
-            <Insets bottom="20.0" left="14.0" right="14.0" top="20.0" />
-         </padding>
-         <children>
-            <HBox alignment="CENTER_LEFT" spacing="10.0">
-               <padding>
-                  <Insets bottom="12.0" left="4.0" right="4.0" top="2.0" />
-               </padding>
-               <children>
-                  <Label alignment="CENTER" style="-fx-background-color: #EB6A4B; -fx-text-fill: #FFFFFF; -fx-font-weight: bold; -fx-font-size: 16px; -fx-background-radius: 8; -fx-min-width: 30; -fx-min-height: 30;" text="T" />
-                  <Label style="-fx-text-fill: #FFFFFF; -fx-font-weight: bold; -fx-font-size: 20px;" text="Trackly" />
-               </children>
-            </HBox>
-            <Label styleClass="sidebar-section-label" text="WORKSPACE">
-               <padding>
-                  <Insets left="6.0" top="6.0" />
-               </padding>
-            </Label>
-            <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="nav-item-active" text="Candidaturas" />
-            <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#irEmpresas" styleClass="nav-item" text="Empresas" />
-            <Region VBox.vgrow="ALWAYS" />
-            <VBox spacing="4.0" style="-fx-background-color: #1E3329; -fx-background-radius: 12; -fx-padding: 12;">
-               <children>
-                  <Label style="-fx-text-fill: #FFFFFF; -fx-font-weight: bold; -fx-font-size: 13px;" text="Trackly" />
-                  <Label style="-fx-text-fill: #A9B8B0; -fx-font-size: 11px;" text="Organiza y sigue cada oportunidad en un solo lugar." wrapText="true" />
-               </children>
-            </VBox>
-         </children>
-      </VBox>
+      <fx:include fx:id="sidebar" source="sidebar-view.fxml"/>
    </left>
    <center>
       <VBox spacing="16.0">
