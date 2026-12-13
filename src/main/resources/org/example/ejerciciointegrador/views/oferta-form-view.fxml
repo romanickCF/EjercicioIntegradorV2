@@ -17,25 +17,25 @@
 
 <BorderPane prefHeight="720.0" prefWidth="1080.0" styleClass="trackly-root" stylesheets="@../style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.ejerciciointegrador.controllers.OfertaFormController">
    <center>
-      <VBox alignment="CENTER" maxWidth="680.0" spacing="16.0" BorderPane.alignment="CENTER">
+      <VBox alignment="CENTER" maxWidth="720.0" spacing="18.0" BorderPane.alignment="CENTER">
          <padding>
-            <Insets bottom="28.0" left="24.0" right="24.0" top="28.0"/>
+            <Insets bottom="32.0" left="28.0" right="28.0" top="32.0"/>
          </padding>
-         <VBox spacing="16.0" styleClass="card-surface">
+         <VBox spacing="18.0" styleClass="card-surface">
             <padding>
-               <Insets bottom="24.0" left="28.0" right="28.0" top="24.0"/>
+               <Insets bottom="26.0" left="32.0" right="32.0" top="26.0"/>
             </padding>
-            <VBox spacing="4.0">
+            <VBox spacing="6.0">
                <Label fx:id="lblCabecera" styleClass="titulo" text="Candidatura"/>
                <Label styleClass="subtitulo" text="Registra los detalles para mantener tu búsqueda al día."/>
             </VBox>
-            <GridPane hgap="14.0" vgap="12.0">
+            <GridPane hgap="16.0" vgap="14.0">
                <columnConstraints>
-                  <ColumnConstraints halignment="RIGHT" minWidth="110.0"/>
+                  <ColumnConstraints halignment="RIGHT" minWidth="120.0"/>
                   <ColumnConstraints hgrow="ALWAYS"/>
                </columnConstraints>
                <Label styleClass="etiqueta" text="Título *" GridPane.rowIndex="0"/>
-               <TextField fx:id="txtTitulo" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+               <TextField fx:id="txtTitulo" promptText="Ej. Desarrollador Java" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
                <Label styleClass="etiqueta" text="Empresa *" GridPane.rowIndex="1"/>
                <TextField fx:id="txtEmpresa" maxWidth="1.7976931348623157E308" promptText="Nombre de la empresa"
                           GridPane.columnIndex="1" GridPane.rowIndex="1"/>
@@ -58,22 +58,22 @@
                <TextArea fx:id="txtNotas" prefRowCount="3" wrapText="true" GridPane.columnIndex="1"
                          GridPane.rowIndex="7"/>
             </GridPane>
-            <FlowPane alignment="CENTER_RIGHT" hgap="12.0">
+            <FlowPane alignment="CENTER_RIGHT" hgap="10.0">
                <padding>
-                  <Insets top="6.0"/>
+                  <Insets top="8.0"/>
                </padding>
-               <Button mnemonicParsing="false" onAction="#goBack" styleClass="btn-secondary" text="Volver">
-                  <graphic>
-                     <ImageView fitWidth="16.0" pickOnBounds="true" preserveRatio="true">
-                        <Image url="@../previous.png"/>
-                     </ImageView>
-                  </graphic>
-               </Button>
                <Button defaultButton="true" mnemonicParsing="false" onAction="#save" styleClass="btn-primary"
                        text="Guardar">
                   <graphic>
                      <ImageView fitHeight="16.0" fitWidth="16.0" pickOnBounds="true" preserveRatio="true">
                         <Image url="@../disk.png"/>
+                     </ImageView>
+                  </graphic>
+               </Button>
+               <Button mnemonicParsing="false" onAction="#goBack" styleClass="btn-secondary" text="Volver">
+                  <graphic>
+                     <ImageView fitWidth="16.0" pickOnBounds="true" preserveRatio="true">
+                        <Image url="@../previous.png"/>
                      </ImageView>
                   </graphic>
                </Button>
