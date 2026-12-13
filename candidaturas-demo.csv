@@ -1,0 +1,19 @@
+id;titulo;empresa;estado;fechaPostulacion;enlace;notas
+1;Técnico de Desarrollo de Software;Indra;aceptado;14/10/2026;https://empleo.example.com/indra/3112;Contrato indefinido y formación incluida
+2;Desarrollador Java Junior;Indra;rechazado;30/08/2026;https://empleo.example.com/indra/3118;Plaza cubierta internamente antes de la entrevista
+3;Programador Java y SQL;Indra;pendiente;09/12/2026;https://empleo.example.com/indra/3119;Enviada desde el portal de empleo, pendiente de respuesta
+4;Desarrollador Backend;Accenture;aceptado;22/09/2026;https://empleo.example.com/accenture/3113;Aceptada tras tres entrevistas, pendiente de firmar
+5;Desarrollador JavaFX;Accenture;entrevista;18/11/2026;https://empleo.example.com/accenture/3120;Entrevista de RRHH superada, falta la prueba técnica
+6;Desarrollador Java;Accenture;rechazado;10/09/2026;https://empleo.example.com/accenture/3121;Descartado tras la prueba técnica, piden más experiencia
+7;Desarrollador Java Junior;Capgemini;pendiente;02/12/2026;https://empleo.example.com/capgemini/3101;Aplicada tras ver la oferta en LinkedIn, hacer seguimiento en una semana
+8;Analista Programador;Capgemini;entrevista;25/11/2026;https://empleo.example.com/capgemini/3122;Proceso en tres fases, ya hecha la primera
+9;Programador Junior;Capgemini;rechazado;28/09/2026;https://empleo.example.com/capgemini/3123;Proceso cerrado sin oferta, pedir feedback
+10;Desarrollador Backend Java;Telefónica;entrevista;20/11/2026;https://empleo.example.com/telefonica/3107;Llamada con el equipo, preparar Hibernate y SQL
+11;Desarrollador Web Java;Telefónica;pendiente;28/11/2026;https://empleo.example.com/telefonica/3124;Contacto de la reclutadora por correo, falta enviar el CV actualizado
+12;Desarrollador Full Stack;Telefónica;rechazado;05/10/2026;https://empleo.example.com/telefonica/3125;Eligieron a otro candidato con más experiencia en Spring
+13;Desarrollador Java Junior;BBVA;aceptado;03/10/2026;https://empleo.example.com/bbva/3111;Oferta aceptada, incorporación en enero
+14;Desarrollador de Aplicaciones;BBVA;entrevista;12/11/2026;https://empleo.example.com/bbva/3109;Prueba online realizada, esperan resultados
+15;Ingeniero de Software Junior;BBVA;pendiente;10/12/2026;https://empleo.example.com/bbva/3105;Oferta con trabajo remoto parcial
+16;Backend Developer Spring Boot;Glovo;entrevista;15/11/2026;https://empleo.example.com/glovo/3102;Entrevista técnica en inglés la semana que viene
+17;Desarrollador Full Stack;Glovo;pendiente;05/12/2026;https://empleo.example.com/glovo/3103;Piden conocimientos de Java y de JavaScript
+18;Ingeniero de Software;Glovo;rechazado;18/08/2026;https://empleo.example.com/glovo/3117;No superó la fase de pruebas de algoritmia

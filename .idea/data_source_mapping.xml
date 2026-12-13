@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="DataSourcePerFileMappings">
-    <file url="file://$PROJECT_DIR$/sql/datos_demo.sql" value="2ab22819-0b26-44d3-b7f3-61d9a86b1412" />
     <file url="file://$PROJECT_DIR$/src/main/resources/schema.sql" value="2ab22819-0b26-44d3-b7f3-61d9a86b1412" />
   </component>
 </project>

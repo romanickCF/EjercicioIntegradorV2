@@ -93,7 +93,7 @@ src/test
 └── java/...                       pruebas JUnit 5 (modelo, filtros, validaciones y CSV)
 
 docs/                              manual de estilo y prototipo de Figma
-ejemplo-candidaturas.csv           CSV de prueba para el botón «Importar CSV»
+candidaturas-demo.csv              CSV de prueba para el botón «Importar CSV»
 ```
 
 ### Capa de acceso a datos (`repository/`, `service/`)
@@ -262,7 +262,7 @@ mvnw.cmd test        # Windows
 
 ### 4. Importar los datos iniciales
 
-En la pantalla **Candidaturas**, pulsa **Importar CSV** y elige el fichero. En el repositorio tienes `ejemplo-candidaturas.csv` listo para probar. Formato esperado (con cabecera, separador `;`, fechas `dd/MM/yyyy`):
+En la pantalla **Candidaturas**, pulsa **Importar CSV** y elige el fichero. En el repositorio tienes `candidaturas-demo.csv` listo para probar: 18 candidaturas de 6 empresas, en distintos estados y meses. Formato esperado (con cabecera, separador `;`, fechas `dd/MM/yyyy`):
 
 ```csv
 id;titulo;empresa;estado;fechaPostulacion;enlace;notas
@@ -271,8 +271,6 @@ id;titulo;empresa;estado;fechaPostulacion;enlace;notas
 ```
 
 La columna `id` se ignora (la asigna MySQL). Las empresas que no existan se crean automáticamente y la columna `notas`, si no está vacía, se guarda como una nota de la oferta.
-
-Si quieres una demostración completa, `sql/datos_demo.sql` rellena lo que esté vacío (sector y web de las empresas, salarios, contactos, notas y entrevistas) sin tocar ni duplicar lo que ya tengas; se puede ejecutar varias veces.
 
 ## Solución de problemas
 
