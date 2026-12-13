@@ -8,11 +8,11 @@ import lombok.RequiredArgsConstructor;
 import org.example.ejerciciointegrador.common.Alertas;
 import org.example.ejerciciointegrador.common.AppContext;
 import org.example.ejerciciointegrador.common.SceneNavigator;
-import org.example.ejerciciointegrador.data.EmpresaJdbcDAO;
-import org.example.ejerciciointegrador.data.OfertaJdbcDAO;
-import org.example.ejerciciointegrador.models.Empresa;
 import org.example.ejerciciointegrador.models.Oferta;
+import org.example.ejerciciointegrador.service.EmpresaService;
+import org.example.ejerciciointegrador.service.OfertaService;
 
+import java.math.BigDecimal;
 import java.net.URL;
 import java.time.LocalDate;
 import java.util.ResourceBundle;
@@ -61,15 +61,11 @@ public class OfertaFormController implements Initializable {
     @FXML
     private TextArea txtDescripcion;
 
-    /** Área de texto de las notas (opcional). */
-    @FXML
-    private TextArea txtNotas;
+    /** Servicio de ofertas. */
+    private final OfertaService ofertaService;
 
-    /** DAO de ofertas. */
-    private final OfertaJdbcDAO ofertaDAO;
-
-    /** DAO de empresas. */
-    private final EmpresaJdbcDAO empresaDAO;
+    /** Servicio de empresas, para buscar o crear la empresa escrita en el formulario. */
+    private final EmpresaService empresaService;
 
     /** Oferta que se edita, o {@code null} si se está creando una nueva. */
     private Oferta oferta;
@@ -95,10 +91,9 @@ public class OfertaFormController implements Initializable {
             txtEmpresa.setText(oferta.getEmpresaNombre() == null ? "" : oferta.getEmpresaNombre());
             cmbEstado.setValue(oferta.getEstado());
             dpFecha.setValue(oferta.getFechaPostulacion());
-            txtSalario.setText(oferta.getSalario() == null ? "" : String.valueOf(oferta.getSalario()));
+            txtSalario.setText(oferta.getSalario() == null ? "" : oferta.getSalario().toPlainString());
             txtEnlace.setText(oferta.getEnlace());
             txtDescripcion.setText(oferta.getDescripcion());
-            txtNotas.setText(oferta.getNotas());
         } else {
             lblCabecera.setText("Nueva candidatura");
             cmbEstado.setValue("pendiente");
@@ -119,28 +114,24 @@ public class OfertaFormController implements Initializable {
             return;
         }
 
-        boolean nueva = (oferta == null);
-        Oferta datos = nueva ? new Oferta() : oferta;
-        String nombreEmpresa = txtEmpresa.getText().trim();
-        Empresa empresa = empresaDAO.findByNombre(nombreEmpresa)
-                .orElseGet(() -> crearEmpresa(nombreEmpresa));
-
+        // Copia con los datos del formulario; si se edita, lleva el id de la oferta original
+        Oferta datos = new Oferta();
+        if (oferta != null) {
+            datos.setId(oferta.getId());
+        }
         datos.setTitulo(txtTitulo.getText().trim());
-        datos.setIdEmpresa(empresa.getId());
-        datos.setEmpresaNombre(empresa.getNombre());
         datos.setEstado(cmbEstado.getValue());
         datos.setFechaPostulacion(dpFecha.getValue());
         datos.setSalario(salarioIntroducido());
         datos.setEnlace(txtEnlace.getText());
         datos.setDescripcion(txtDescripcion.getText());
-        datos.setNotas(txtNotas.getText());
 
         try {
-            if (nueva) {
-                ofertaDAO.save(datos);
-            } else {
-                ofertaDAO.update(datos);
-            }
+            datos.setEmpresa(empresaService.buscarOCrear(txtEmpresa.getText()));
+            ofertaService.guardar(datos);
+        } catch (IllegalArgumentException e) {
+            Alertas.error(e.getMessage());
+            return;
         } catch (RuntimeException e) {
             Alertas.error("No se pudo guardar la candidatura: " + e.getMessage());
             return;
@@ -181,7 +172,7 @@ public class OfertaFormController implements Initializable {
         String salario = txtSalario.getText();
         if (salario != null && !salario.isBlank()) {
             try {
-                if (Double.parseDouble(salario.trim().replace(',', '.')) < 0) {
+                if (new BigDecimal(salario.trim().replace(',', '.')).signum() < 0) {
                     return "El salario no puede ser negativo.";
                 }
             } catch (NumberFormatException e) {
@@ -196,29 +187,16 @@ public class OfertaFormController implements Initializable {
     }
 
     /**
-     * Crea una empresa nueva cuando el nombre escrito no existe todavía.
-     *
-     * @param nombre nombre introducido en el formulario
-     * @return la empresa guardada, con su identificador asignado
-     */
-    private Empresa crearEmpresa(String nombre) {
-        Empresa empresa = new Empresa();
-        empresa.setNombre(nombre);
-        empresa.setFechaRegistro(LocalDate.now());
-        return empresaDAO.save(empresa);
-    }
-
-    /**
      * Convierte el campo de salario en número.
      *
      * @return el salario, o {@code null} si el campo está vacío
      */
-    private Double salarioIntroducido() {
+    private BigDecimal salarioIntroducido() {
         String salario = txtSalario.getText();
         if (salario == null || salario.isBlank()) {
             return null;
         }
-        return Double.parseDouble(salario.trim().replace(',', '.'));
+        return new BigDecimal(salario.trim().replace(',', '.'));
     }
 
     /**
