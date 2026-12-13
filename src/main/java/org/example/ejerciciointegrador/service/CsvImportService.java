@@ -1,21 +1,21 @@
 package org.example.ejerciciointegrador.service;
 
-
 import lombok.RequiredArgsConstructor;
-import org.example.ejerciciointegrador.data.EmpresaJdbcDAO;
-import org.example.ejerciciointegrador.data.OfertaJdbcDAO;
 import org.example.ejerciciointegrador.models.Empresa;
 import org.example.ejerciciointegrador.models.Oferta;
+import org.example.ejerciciointegrador.repository.EmpresaRepository;
+import org.example.ejerciciointegrador.repository.OfertaRepository;
+import org.hibernate.SessionFactory;
 
-import javax.sql.DataSource;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Servicio que importa candidaturas desde un fichero CSV a la base de datos.
@@ -33,14 +33,9 @@ public class CsvImportService {
     /** Cabecera esperada en la primera línea del CSV. */
     private static final String CABECERA = "id;titulo;empresa;estado;fechapostulacion;enlace;notas";
 
-    /** Origen de datos para abrir la conexión transaccional. */
-    private final DataSource ds;
-
-    /** DAO de empresas. */
-    private final EmpresaJdbcDAO empresaDAO;
-
-    /** DAO de ofertas. */
-    private final OfertaJdbcDAO ofertaDAO;
+    private final SessionFactory sf;
+    private final EmpresaRepository empresaRepository;
+    private final OfertaRepository ofertaRepository;
 
     /**
      * Importa el fichero CSV indicado.
@@ -51,7 +46,7 @@ public class CsvImportService {
      *                                  ({@link java.nio.file.NoSuchFileException} si no existe)
      * @throws IllegalArgumentException si el CSV está vacío, tiene la cabecera
      *                                  incorrecta o alguna línea es inválida
-     * @throws RuntimeException         si ocurre un error de SQL (se hace rollback)
+     * @throws RuntimeException         si falla la base de datos (se hace rollback)
      */
     public int importar(Path fichero) throws IOException {
         List<String> lineas = Files.readAllLines(fichero, StandardCharsets.UTF_8);
@@ -59,12 +54,12 @@ public class CsvImportService {
             throw new IllegalArgumentException("El fichero está vacío.");
         }
 
-        String cabecera = lineas.getFirst().replace("\uFEFF", "").trim().toLowerCase();
+        String cabecera = lineas.getFirst().replace("﻿", "").trim().toLowerCase();
         if (!cabecera.equals(CABECERA)) {
             throw new IllegalArgumentException("Cabecera incorrecta. Se esperaba: id;titulo;empresa;estado;fechaPostulacion;enlace;notas");
         }
 
-        // Se valida todo el fichero antes de tocar la base de datos
+        // Se valida todo el fichero antes de abrir la transacción
         List<Oferta> ofertas = new ArrayList<>();
         for (int i = 1; i < lineas.size(); i++) {
             String linea = lineas.get(i);
@@ -84,48 +79,43 @@ public class CsvImportService {
     /**
      * Guarda las ofertas (y sus empresas) en una única transacción.
      *
-     * @param ofertas ofertas ya validadas
+     * @param ofertas ofertas ya validadas, con una empresa provisional (solo nombre)
      * @return número de ofertas nuevas insertadas
      */
     private int guardar(List<Oferta> ofertas) {
-        try (Connection conn = ds.getConnection()) {
-            conn.setAutoCommit(false);
-            try {
-                Map<String, Empresa> cache = new HashMap<>();
-                int nuevas = 0;
+        return Transaccion.ejecutar(sf, () -> {
+            Map<String, Empresa> cache = new HashMap<>();
+            int nuevas = 0;
 
-                for (Oferta oferta : ofertas) {
-                    String nombre = oferta.getEmpresaNombre();
-                    Empresa empresa = cache.get(nombre.toLowerCase());
+            for (Oferta oferta : ofertas) {
+                String nombre = oferta.getEmpresaNombre();
+                String clave = nombre.toLowerCase();
 
-                    if (empresa == null) {
-                        Optional<Empresa> existente = empresaDAO.findByNombre(conn, nombre);
-                        if (existente.isPresent()) {
-                            empresa = existente.get();
-                        } else {
-                            empresa = new Empresa();
-                            empresa.setNombre(nombre);
-                            empresa.setFechaRegistro(LocalDate.now());
-                            empresaDAO.save(conn, empresa);
-                        }
-                        cache.put(nombre.toLowerCase(), empresa);
-                    }
-
-                    oferta.setIdEmpresa(empresa.getId());
-                    if (!ofertaDAO.existe(conn, empresa.getId(), oferta.getTitulo(), oferta.getFechaPostulacion())) {
-                        ofertaDAO.save(conn, oferta);
-                        nuevas++;
-                    }
+                Empresa empresa = cache.get(clave);
+                if (empresa == null) {
+                    empresa = buscarOCrearEmpresa(nombre);
+                    cache.put(clave, empresa);
                 }
 
-                conn.commit();
-                return nuevas;
-            } catch (SQLException | RuntimeException e) {
-                conn.rollback();
-                throw e;
+                if (ofertaRepository.existe(empresa.getNombre(), oferta.getTitulo(), oferta.getFechaPostulacion())) {
+                    continue;
+                }
+
+                // Se sustituye la empresa provisional por la real (la de la BD)
+                oferta.setEmpresa(empresa);
+                ofertaRepository.save(oferta);
+                nuevas++;
             }
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
+            return nuevas;
+        });
+    }
+
+    private Empresa buscarOCrearEmpresa(String nombre) {
+        return empresaRepository.findByNombre(nombre).orElseGet(() -> {
+            Empresa nueva = new Empresa();
+            nueva.setNombre(nombre.trim());
+            nueva.setFechaRegistro(LocalDate.now());
+            return empresaRepository.save(nueva);
+        });
     }
 }
