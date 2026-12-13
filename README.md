@@ -272,6 +272,8 @@ id;titulo;empresa;estado;fechaPostulacion;enlace;notas
 
 La columna `id` se ignora (la asigna MySQL). Las empresas que no existan se crean automáticamente y la columna `notas`, si no está vacía, se guarda como una nota de la oferta.
 
+Si quieres una demostración completa, `sql/datos_demo.sql` rellena lo que esté vacío (sector y web de las empresas, salarios, contactos, notas y entrevistas) sin tocar ni duplicar lo que ya tengas; se puede ejecutar varias veces.
+
 ## Solución de problemas
 
 - **`Schema-validation: missing table [...]`:** faltan tablas. Ejecuta `schema.sql` en MySQL (paso 1).
