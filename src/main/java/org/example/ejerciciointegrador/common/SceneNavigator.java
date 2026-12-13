@@ -103,7 +103,7 @@ public class SceneNavigator {
             if (type == OfertasController.class) {
                 return new OfertasController(ofertaService, importService, empresaService);
             } else if (type == OfertaDetailController.class) {
-                return new OfertaDetailController(ofertaService, empresaService, entrevistaService, notaService);
+                return new OfertaDetailController(ofertaService, entrevistaService);
             } else if (type == OfertaFormController.class) {
                 return new OfertaFormController(ofertaService, empresaService);
             } else if (type == EmpresasController.class) {

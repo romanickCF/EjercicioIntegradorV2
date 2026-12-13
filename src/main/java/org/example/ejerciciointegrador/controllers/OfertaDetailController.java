@@ -1,8 +1,10 @@
 package org.example.ejerciciointegrador.controllers;
 
 
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -14,16 +16,17 @@ import lombok.RequiredArgsConstructor;
 import org.example.ejerciciointegrador.common.Alertas;
 import org.example.ejerciciointegrador.common.AppContext;
 import org.example.ejerciciointegrador.common.SceneNavigator;
-import org.example.ejerciciointegrador.data.EmpresaJdbcDAO;
-import org.example.ejerciciointegrador.data.EntrevistaJdbcDAO;
-import org.example.ejerciciointegrador.data.OfertaJdbcDAO;
 import org.example.ejerciciointegrador.models.Empresa;
 import org.example.ejerciciointegrador.models.Entrevista;
+import org.example.ejerciciointegrador.models.Nota;
 import org.example.ejerciciointegrador.models.Oferta;
+import org.example.ejerciciointegrador.service.EntrevistaService;
+import org.example.ejerciciointegrador.service.OfertaService;
 
 import java.net.URL;
-import java.util.List;
+import java.util.Comparator;
 import java.util.ResourceBundle;
+import java.util.stream.Collectors;
 
 /**
  * Controlador de la pantalla de detalle de una oferta.
@@ -104,14 +107,14 @@ public class OfertaDetailController implements Initializable {
     @FXML
     private TableColumn<Entrevista, String> cENotas;
 
-    /** DAO de ofertas. */
-    private final OfertaJdbcDAO ofertaDAO;
+    /** Servicio de ofertas. */
+    private final OfertaService ofertaService;
 
-    /** DAO de empresas. */
-    private final EmpresaJdbcDAO empresaDAO;
+    /** Servicio de entrevistas. */
+    private final EntrevistaService entrevistaService;
 
-    /** DAO de entrevistas. */
-    private final EntrevistaJdbcDAO entrevistaDAO;
+    /** Entrevistas que muestra la tabla; la tabla y el título del panel están ligados a esta lista. */
+    private final ObservableList<Entrevista> entrevistas = FXCollections.observableArrayList();
 
     /** Oferta que se está mostrando. */
     private Oferta oferta;
@@ -134,8 +137,11 @@ public class OfertaDetailController implements Initializable {
         cEResultado.setCellValueFactory(row -> new SimpleStringProperty(row.getValue().getResultado()));
         cENotas.setCellValueFactory(row -> new SimpleStringProperty(texto(row.getValue().getNotas())));
 
+        tableEntrevistas.setItems(entrevistas);
+        paneEntrevistas.textProperty().bind(Bindings.size(entrevistas).asString("Entrevistas (%d)"));
+
         Oferta seleccionada = (Oferta) AppContext.getInstance().get("oferta");
-        oferta = (seleccionada == null) ? null : ofertaDAO.findById(seleccionada.getId()).orElse(null);
+        oferta = (seleccionada == null) ? null : ofertaService.obtenerConDetalle(seleccionada.getId()).orElse(null);
         if (oferta == null) {
             Alertas.error("La candidatura ya no existe.");
             SceneNavigator.navigateTo("ofertas-view.fxml", "Candidaturas");
@@ -148,17 +154,15 @@ public class OfertaDetailController implements Initializable {
         lblSalario.setText(oferta.getSalarioTexto());
         lblEnlace.setText(texto(oferta.getEnlace()));
         lblDescripcion.setText(texto(oferta.getDescripcion()));
-        lblNotas.setText(texto(oferta.getNotas()));
+        lblNotas.setText(texto(textoNotas(oferta)));
 
-        Empresa empresa = empresaDAO.findById(oferta.getIdEmpresa()).orElse(null);
-        if (empresa != null) {
-            lblEmpresa.setText(empresa.getNombre());
-            lblSector.setText(texto(empresa.getSector()));
-            lblWeb.setText(texto(empresa.getWeb()));
-            lblRegistro.setText(empresa.getFechaTexto());
-        }
+        Empresa empresa = oferta.getEmpresa();
+        lblEmpresa.setText(empresa.getNombre());
+        lblSector.setText(texto(empresa.getSector()));
+        lblWeb.setText(texto(empresa.getWeb()));
+        lblRegistro.setText(empresa.getFechaTexto());
 
-        cargarEntrevistas();
+        mostrarEntrevistas();
     }
 
     /**
@@ -191,9 +195,9 @@ public class OfertaDetailController implements Initializable {
     @FXML
     public void borrarOferta(ActionEvent actionEvent) {
         if (Alertas.confirmar("¿Borrar la candidatura \"" + oferta.getTitulo()
-                + "\" y sus entrevistas?")) {
+                + "\" con sus notas y entrevistas?")) {
             try {
-                ofertaDAO.deleteById(oferta.getId());
+                ofertaService.eliminar(oferta.getId());
                 SceneNavigator.navigateTo("ofertas-view.fxml", "Candidaturas");
             } catch (RuntimeException e) {
                 Alertas.error("No se pudo borrar la candidatura: " + e.getMessage());
@@ -239,8 +243,10 @@ public class OfertaDetailController implements Initializable {
         if (entrevista != null && Alertas.confirmar("¿Borrar la entrevista del "
                 + entrevista.getFechaTexto() + "?")) {
             try {
-                entrevistaDAO.deleteById(entrevista.getId());
-                cargarEntrevistas();
+                entrevistaService.eliminar(entrevista.getId());
+                // Se relee la oferta con su detalle para tener las entrevistas actualizadas
+                oferta = ofertaService.obtenerConDetalle(oferta.getId()).orElse(oferta);
+                mostrarEntrevistas();
             } catch (RuntimeException e) {
                 Alertas.error("No se pudo borrar la entrevista: " + e.getMessage());
             }
@@ -250,12 +256,27 @@ public class OfertaDetailController implements Initializable {
     /* Métodos auxiliares */
 
     /**
-     * Carga en la tabla las entrevistas de la oferta y actualiza el título del panel.
+     * Rellena la tabla con las entrevistas de la oferta, de la más antigua a la
+     * más reciente. El título del panel se actualiza solo (está ligado a la lista).
      */
-    private void cargarEntrevistas() {
-        List<Entrevista> entrevistas = entrevistaDAO.findByOferta(oferta.getId());
-        tableEntrevistas.setItems(FXCollections.observableArrayList(entrevistas));
-        paneEntrevistas.setText("Entrevistas (" + entrevistas.size() + ")");
+    private void mostrarEntrevistas() {
+        entrevistas.setAll(oferta.getEntrevistas().stream()
+                .sorted(Comparator.comparing(Entrevista::getFecha))
+                .toList());
+    }
+
+    /**
+     * Construye el texto con las notas de la oferta, una por línea y la más
+     * reciente primero.
+     *
+     * @param oferta oferta con sus notas ya cargadas
+     * @return las notas como texto, o cadena vacía si no tiene ninguna
+     */
+    private static String textoNotas(Oferta oferta) {
+        return oferta.getNotas().stream()
+                .sorted(Comparator.comparing(Nota::getFechaCreacion).reversed())
+                .map(n -> "• " + n.getFechaTexto() + " — " + n.getTexto())
+                .collect(Collectors.joining("\n"));
     }
 
     /**
