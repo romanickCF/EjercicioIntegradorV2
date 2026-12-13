@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.BarChart?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="720.0" prefWidth="1180.0" styleClass="trackly-root" stylesheets="@../style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.ejerciciointegrador.controllers.EstadisticasController">
+    <left>
+        <fx:include fx:id="sidebar" source="sidebar-view.fxml"/>
+    </left>
+    <center>
+        <VBox spacing="14.0">
+            <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="topbar">
+                <padding>
+                    <Insets left="28.0" right="28.0"/>
+                </padding>
+                <Label styleClass="breadcrumb-muted" text="Mi búsqueda"/>
+                <Label styleClass="breadcrumb-muted" text="&gt;"/>
+                <Label styleClass="breadcrumb-active" text="Estadísticas"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label alignment="CENTER" styleClass="avatar-pill" text="TR"/>
+            </HBox>
+            <VBox spacing="14.0" VBox.vgrow="ALWAYS">
+                <padding>
+                    <Insets bottom="20.0" left="32.0" right="32.0" top="4.0"/>
+                </padding>
+                <HBox spacing="14.0">
+                    <VBox spacing="4.0" styleClass="card-surface" HBox.hgrow="ALWAYS">
+                        <padding>
+                            <Insets bottom="14.0" left="18.0" right="18.0" top="14.0"/>
+                        </padding>
+                        <Label styleClass="subtitulo" text="Total de candidaturas"/>
+                        <Label fx:id="lblTotalOfertas" styleClass="titulo" text="0"/>
+                    </VBox>
+                    <VBox spacing="4.0" styleClass="card-surface" HBox.hgrow="ALWAYS">
+                        <padding>
+                            <Insets bottom="14.0" left="18.0" right="18.0" top="14.0"/>
+                        </padding>
+                        <Label styleClass="subtitulo" text="Tasa de éxito"/>
+                        <Label fx:id="lblTasaExito" styleClass="titulo" text="0 %"/>
+                    </VBox>
+                </HBox>
+                <HBox spacing="14.0" VBox.vgrow="ALWAYS">
+                    <VBox spacing="8.0" styleClass="card-surface" HBox.hgrow="ALWAYS">
+                        <padding>
+                            <Insets bottom="14.0" left="16.0" right="16.0" top="14.0"/>
+                        </padding>
+                        <Label styleClass="subtitulo" text="Candidaturas por empresa"/>
+                        <BarChart fx:id="chartEmpresas" accessibleText="Gráfico de barras de candidaturas por empresa" focusTraversable="true" VBox.vgrow="ALWAYS">
+                            <xAxis>
+                                <CategoryAxis label="Empresa" side="BOTTOM"/>
+                            </xAxis>
+                            <yAxis>
+                                <NumberAxis label="Cantidad" side="LEFT"/>
+                            </yAxis>
+                        </BarChart>
+                    </VBox>
+                    <VBox spacing="8.0" styleClass="card-surface" HBox.hgrow="ALWAYS">
+                        <padding>
+                            <Insets bottom="14.0" left="16.0" right="16.0" top="14.0"/>
+                        </padding>
+                        <Label styleClass="subtitulo" text="Candidaturas por mes"/>
+                        <BarChart fx:id="chartMeses" accessibleText="Gráfico de barras de candidaturas por mes" focusTraversable="true" VBox.vgrow="ALWAYS">
+                            <xAxis>
+                                <CategoryAxis label="Mes" side="BOTTOM"/>
+                            </xAxis>
+                            <yAxis>
+                                <NumberAxis label="Cantidad" side="LEFT"/>
+                            </yAxis>
+                        </BarChart>
+                    </VBox>
+                </HBox>
+                <VBox spacing="8.0" styleClass="card-surface">
+                    <padding>
+                        <Insets bottom="14.0" left="16.0" right="16.0" top="14.0"/>
+                    </padding>
+                    <Label styleClass="subtitulo" text="Desglose por estado"/>
+                    <TableView fx:id="tableEstados" prefHeight="150.0">
+                        <columns>
+                            <TableColumn fx:id="cEstado" prefWidth="180.0" text="Estado"/>
+                            <TableColumn fx:id="cTotal" prefWidth="120.0" text="Total"/>
+                            <TableColumn fx:id="cPorcentaje" prefWidth="140.0" text="Porcentaje"/>
+                        </columns>
+                        <columnResizePolicy>
+                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                        </columnResizePolicy>
+                    </TableView>
+                </VBox>
+            </VBox>
+        </VBox>
+    </center>
+</BorderPane>
