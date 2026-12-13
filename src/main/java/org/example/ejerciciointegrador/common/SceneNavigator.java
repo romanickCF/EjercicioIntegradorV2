@@ -24,6 +24,9 @@ public class SceneNavigator {
     /** Escenario principal de la aplicación sobre el que se muestran las escenas. */
     private static Stage stage;
 
+    /** Nombre del FXML que se está mostrando; lo consulta la barra lateral para resaltar su sección. */
+    private static String vistaActual;
+
     /** Servicio de ofertas compartido por los controladores. */
     private static OfertaService ofertaService;
 
@@ -52,6 +55,15 @@ public class SceneNavigator {
      */
     public static void setStage(Stage stage) {
         SceneNavigator.stage = stage;
+    }
+
+    /**
+     * Devuelve el nombre del FXML que se está cargando o mostrando.
+     *
+     * @return nombre del fichero FXML de la vista actual, o {@code null} si aún no hay ninguna
+     */
+    public static String getVistaActual() {
+        return vistaActual;
     }
 
     /**
@@ -112,10 +124,14 @@ public class SceneNavigator {
                 return new EmpresaFormController(empresaService);
             } else if (type == EntrevistaFormController.class) {
                 return new EntrevistaFormController(entrevistaService);
+            } else if (type == SidebarController.class) {
+                return new SidebarController();
             }
             throw new IllegalArgumentException("Controlador no soportado: " + type.getName());
         });
 
+
+        vistaActual = fxml;
         try {
             Parent root = fxmlLoader.load();
             Scene anterior = stage.getScene();
